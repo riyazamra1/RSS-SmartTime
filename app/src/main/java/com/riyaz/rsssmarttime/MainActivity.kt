@@ -22,6 +22,7 @@ import com.riyaz.rsssmarttime.data.ExecutionStatus
 import com.riyaz.rsssmarttime.data.SmartAction
 import com.riyaz.rsssmarttime.data.SmartActionStep
 import com.riyaz.rsssmarttime.data.SmartActionStore
+import com.riyaz.rsssmarttime.data.SmartActionHistoryStore
 import com.riyaz.rsssmarttime.scheduler.SmartActionScheduler
 import com.riyaz.rsssmarttime.sleep.BuiltInSleepPresets
 import com.riyaz.rsssmarttime.sleep.SleepAudioEngine
@@ -241,6 +242,9 @@ private fun SmartActionsScreen(onBack: () -> Unit) {
     var title by remember { mutableStateOf("Evening Routine") }
     var selectedTime by remember { mutableStateOf(java.time.LocalTime.now().plusHours(1).withSecond(0).withNano(0)) }
     var repeat by remember { mutableStateOf("Once") }
+    var selectedSteps by remember { mutableStateOf(setOf(ActionType.NOTIFICATION)) }
+    val historyStore = remember { SmartActionHistoryStore(context) }
+    val history by historyStore.records.collectAsState(initial = emptyList())
     var message by remember { mutableStateOf<String?>(null) }
 
     Surface(Modifier.fillMaxSize(), color = Color(0xFF080808)) {
@@ -274,20 +278,37 @@ private fun SmartActionsScreen(onBack: () -> Unit) {
             }
             item {
                 Text("DO THIS", color = Color(0xFFD8B15A), fontWeight = FontWeight.Bold)
-                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(Color(0xFF151515))) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text("Notification", color = Color.White, fontWeight = FontWeight.SemiBold)
-                        Text("Create a SmartTime notification action", color = Color(0xFF9E9E9E))
+                Text("Select one or more action steps", color = Color(0xFF8F8F8F), style = MaterialTheme.typography.bodySmall)
+            }
+            items(listOf(
+                ActionType.NOTIFICATION to "Notification",
+                ActionType.START_TIMER to "Start Timer",
+                ActionType.START_SLEEP_MEDITATION to "Sleep & Meditation",
+                ActionType.OPEN_APP to "Open App",
+                ActionType.SEND_SMS to "Send SMS",
+                ActionType.RING to "Ring",
+                ActionType.VIBRATE to "Vibrate",
+                ActionType.SILENT_OR_DND to "Silent / DND"
+            )) { option ->
+                val type = option.first
+                val label = option.second
+                val checked = type in selectedSteps
+                Card(
+                    onClick = { selectedSteps = if (checked) selectedSteps - type else selectedSteps + type },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(if (checked) Color(0xFF2A2418) else Color(0xFF151515))
+                ) {
+                    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = checked, onCheckedChange = { value ->
+                            selectedSteps = if (value) selectedSteps + type else selectedSteps - type
+                        })
+                        Column {
+                            Text(label, color = Color.White, fontWeight = FontWeight.SemiBold)
+                            Text(if (type == ActionType.NOTIFICATION) "Ready" else "Execution adapter will report device support", color = Color(0xFF9E9E9E), style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                 }
-                Spacer(Modifier.height(8.dp))
-                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(Color(0xFF151515))) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text("Sleep & Meditation", color = Color.White, fontWeight = FontWeight.SemiBold)
-                        Text("Start a timed sleep session", color = Color(0xFF9E9E9E))
-                    }
-                }
-                TextButton(onClick = {}) { Text("+ Add Action", color = Color(0xFFD8B15A)) }
             }
             item {
                 Text("REMIND ME", color = Color(0xFFD8B15A), fontWeight = FontWeight.Bold)
@@ -316,7 +337,7 @@ private fun SmartActionsScreen(onBack: () -> Unit) {
                             "Custom" -> com.riyaz.rsssmarttime.data.RepeatRule.CUSTOM
                             else -> com.riyaz.rsssmarttime.data.RepeatRule.ONCE
                         },
-                        steps = listOf(SmartActionStep(System.currentTimeMillis() + 1, ActionType.NOTIFICATION, "SmartTime notification", payload = title.trim())),
+                        steps = selectedSteps.toList().sortedBy { it.ordinal }.mapIndexed { index, type -> SmartActionStep(action.id + index + 1, type, type.name.replace("_", " "), payload = if (type == ActionType.NOTIFICATION) title.trim() else "") },
                         enabled = true, status = ExecutionStatus.SCHEDULED,
                         notifyOneHourBefore = oneHour, notifyTenMinutesBefore = tenMinutes
                     )
@@ -328,6 +349,27 @@ private fun SmartActionsScreen(onBack: () -> Unit) {
                     }
                 }, modifier = Modifier.fillMaxWidth()) { Text("Schedule Smart Action") }
                 message?.let { Text(it, color = Color(0xFFD8B15A), modifier = Modifier.padding(top = 8.dp)) }
+            if (history.isNotEmpty()) {
+                item {
+                    Text("EXECUTION HISTORY", color = Color(0xFFD8B15A), fontWeight = FontWeight.Bold)
+                }
+                items(history.take(12), key = { it.id }) { record ->
+                    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(Color(0xFF151515))) {
+                        Column(Modifier.padding(14.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(record.stepLabel, color = Color.White, fontWeight = FontWeight.SemiBold)
+                                Text(record.status.name, color = Color(0xFFD8B15A), style = MaterialTheme.typography.labelSmall)
+                            }
+                            Text(record.actionTitle, color = Color(0xFFB8B8B8), style = MaterialTheme.typography.bodySmall)
+                            Text(record.message, color = Color(0xFF8F8F8F), style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+            item {
+                Text("SAVED ACTIONS", color = Color(0xFFD8B15A), fontWeight = FontWeight.Bold)
+                if (savedActions.isEmpty()) Text("No Smart Actions scheduled yet.", color = Color(0xFF8F8F8F))
+            }
             }
         }
     }
