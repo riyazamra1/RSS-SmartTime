@@ -25,10 +25,26 @@ class SmartTimeCloudSync(context: Context) {
         localActions.save(pullSmartActions())
     }
 
+    /** Two-way last-write-wins merge using SmartAction.updatedAtMillis. */
     suspend fun syncSmartActions() {
-        val cloudActions = pullSmartActions()
         val local = localActions.actions.first()
-        val byId = (local + cloudActions).associateBy { it.id }
-        localActions.save(byId.values.sortedBy { it.triggerAt })
+        val cloudDocuments = cloud.readCollection(SyncCollections.SMART_ACTIONS)
+        val cloudActions = cloudDocuments
+            .filterNot { it.deleted }
+            .mapNotNull(SmartActionCloudMapper::fromDocument)
+        val cloudById = cloudActions.associateBy { it.id }
+        val merged = (local + cloudActions)
+            .groupBy { it.id }
+            .mapNotNull { (_, records) -> records.maxByOrNull { it.updatedAtMillis } }
+            .sortedBy { it.triggerAt }
+
+        localActions.save(merged)
+
+        local.forEach { localAction ->
+            val cloudAction = cloudById[localAction.id]
+            if (cloudAction == null || localAction.updatedAtMillis > cloudAction.updatedAtMillis) {
+                cloud.upsert(SmartActionCloudMapper.toDocument(localAction, deviceId))
+            }
+        }
     }
 }
