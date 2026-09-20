@@ -34,8 +34,8 @@ object SmartActionCloudMapper {
                     )
                 }
             ),
-            updatedAtMillis = updatedAtMillis,
-            deviceId = deviceId
+            updatedAtMillis = action.updatedAtMillis,
+            deviceId = if (action.deviceId.isBlank()) deviceId else action.deviceId
         )
 
     fun fromDocument(document: CloudSyncDocument): SmartAction? = runCatching {
