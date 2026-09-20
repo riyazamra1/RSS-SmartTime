@@ -35,7 +35,8 @@ private fun SmartTimeApp() {
     var page by remember { mutableStateOf("home") }
     when (page) {
         "sleep" -> SleepScreen(onBack = { page = "home" })
-        "tools" -> ToolsScreen(onBack = { page = "home" })
+        "tools" -> ToolsScreen(onBack = { page = "home" }, onSmartActions = { page = "actions" })
+        "actions" -> SmartActionsScreen(onBack = { page = "tools" })
         else -> HomeScreen(onSleep = { page = "sleep" }, onTools = { page = "tools" })
     }
 }
@@ -189,7 +190,7 @@ private fun MiniCard(title: String, modifier: Modifier) {
 }
 
 @Composable
-private fun ToolsScreen(onBack: () -> Unit) {
+private fun ToolsScreen(onBack: () -> Unit, onSmartActions: () -> Unit) {
     Surface(Modifier.fillMaxSize(), color = Color(0xFF080808)) {
         LazyColumn(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item {
@@ -197,7 +198,7 @@ private fun ToolsScreen(onBack: () -> Unit) {
                 Text("Smart Time Tools", color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text("Build the schedule, then let SmartTime execute it.", color = Color(0xFF9E9E9E))
             }
-            item { ToolCard("Smart Actions", "Schedule → Trigger → Execute", "Create automated time-based action sequences.") }
+            item { ToolCard("Smart Actions", "Schedule → Trigger → Execute", "Create automated time-based action sequences.", onClick = onSmartActions) }
             item { ToolCard("Alarms", "Wake & reminder scheduling", "Configure repeat rules, sound, vibration, snooze and challenges.") }
             item { ToolCard("Timer", "Multiple countdown timers", "Run named timers independently with background completion alerts.") }
             item { ToolCard("Stopwatch", "Precision elapsed time", "Start, pause, resume, reset and record laps.") }
@@ -207,14 +208,83 @@ private fun ToolsScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun ToolCard(title: String, subtitle: String, description: String) {
+private fun ToolCard(title: String, subtitle: String, description: String, onClick: () -> Unit = {}) {
     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(Color(0xFF151515))) {
         Column(Modifier.padding(20.dp)) {
             Text(title, color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             Text(subtitle, color = Color(0xFFD8B15A), style = MaterialTheme.typography.labelMedium)
             Spacer(Modifier.height(6.dp))
             Text(description, color = Color(0xFF9E9E9E))
-            TextButton(onClick = {}) { Text("Open", color = Color(0xFFD8B15A)) }
+            TextButton(onClick = onClick) { Text("Open", color = Color(0xFFD8B15A)) }
+        }
+    }
+}
+
+@Composable
+private fun SmartActionsScreen(onBack: () -> Unit) {
+    var enabled by remember { mutableStateOf(true) }
+    var oneHour by remember { mutableStateOf(true) }
+    var tenMinutes by remember { mutableStateOf(true) }
+    var title by remember { mutableStateOf("Evening Routine") }
+    Surface(Modifier.fillMaxSize(), color = Color(0xFF080808)) {
+        LazyColumn(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            item {
+                TextButton(onClick = onBack) { Text("← Back", color = Color(0xFFD8B15A)) }
+                Text("Smart Actions", color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("Schedule → Trigger → Execute", color = Color(0xFFD8B15A), fontWeight = FontWeight.SemiBold)
+            }
+            item {
+                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(Color(0xFF151515))) {
+                    Column(Modifier.padding(20.dp)) {
+                        Text("Automation", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                        OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Action name") }, modifier = Modifier.fillMaxWidth())
+                        Spacer(Modifier.height(10.dp))
+                        Text("WHEN", color = Color(0xFFD8B15A), fontWeight = FontWeight.Bold)
+                        Text("Today • Select time", color = Color.White)
+                        Spacer(Modifier.height(12.dp))
+                        Text("REPEAT", color = Color(0xFFD8B15A), fontWeight = FontWeight.Bold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("Once", "Daily", "Weekdays", "Custom").forEach { FilterChip(selected = it == "Once", onClick = {}, label = { Text(it) }) }
+                        }
+                    }
+                }
+            }
+            item {
+                Text("DO THIS", color = Color(0xFFD8B15A), fontWeight = FontWeight.Bold)
+                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(Color(0xFF151515))) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text("Notification", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text("Send a SmartTime notification", color = Color(0xFF9E9E9E))
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(Color(0xFF151515))) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text("Sleep & Meditation", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text("Start a timed sleep session", color = Color(0xFF9E9E9E))
+                    }
+                }
+                TextButton(onClick = {}) { Text("+ Add Action", color = Color(0xFFD8B15A)) }
+            }
+            item {
+                Text("REMIND ME", color = Color(0xFFD8B15A), fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("1 hour before", color = Color.White)
+                    Switch(checked = oneHour, onCheckedChange = { oneHour = it })
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("10 minutes before", color = Color.White)
+                    Switch(checked = tenMinutes, onCheckedChange = { tenMinutes = it })
+                }
+            }
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Column { Text("Enabled", color = Color.White, fontWeight = FontWeight.SemiBold); Text("Ready to schedule", color = Color(0xFF8F8F8F)) }
+                    Switch(checked = enabled, onCheckedChange = { enabled = it })
+                }
+                Spacer(Modifier.height(8.dp))
+                Button(onClick = {}, modifier = Modifier.fillMaxWidth()) { Text("Schedule Smart Action") }
+            }
         }
     }
 }
