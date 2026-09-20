@@ -16,11 +16,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -32,6 +38,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -39,12 +46,22 @@ import java.util.Locale
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { SmartTimeHome() }
+        setContent { SmartTimeApp(this) }
     }
 }
 
 @Composable
-private fun SmartTimeHome() {
+private fun SmartTimeApp(activity: MainActivity) {
+    var showAccount by remember { mutableStateOf(false) }
+    if (showAccount) {
+        AccountScreen(activity = activity, onBack = { showAccount = false })
+    } else {
+        SmartTimeHome(onAccount = { showAccount = true })
+    }
+}
+
+@Composable
+private fun SmartTimeHome(onAccount: () -> Unit = {}) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
     LaunchedEffect(Unit) {
@@ -76,7 +93,7 @@ private fun SmartTimeHome() {
                     )
                     Text("Time. Triggers. Intelligence.", color = Color(0xFFB8B8B8))
                 }
-                Text("AI", color = Color(0xFFD8B15A), fontWeight = FontWeight.Bold)
+                TextButton(onClick = onAccount) { Text("Account", color = Color(0xFFD8B15A), fontWeight = FontWeight.Bold) }
             }
 
             Card(
@@ -144,6 +161,94 @@ private fun SmartTimeHome() {
                 HeroCard("Smart Actions", "Schedule • Trigger • Execute", Modifier.weight(1f))
                 HeroCard("Widgets", "Animated • Battery-aware", Modifier.weight(1f))
             }
+        }
+    }
+}
+
+@Composable
+private fun AccountScreen(activity: MainActivity, onBack: () -> Unit) {
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("Sign in to sync SmartTime across your devices.") }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF080808)) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            TextButton(onClick = onBack) { Text("← Back", color = Color(0xFFD8B15A)) }
+            Text("RSS SmartTime Account", color = Color.White, style = MaterialTheme.typography.headlineSmall)
+            Text("Login / Create Account", color = Color(0xFFD8B15A), fontWeight = FontWeight.Bold)
+
+            OutlinedTextField(
+                value = email,
+                onValueChange = { email = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Email") },
+                singleLine = true
+            )
+            OutlinedTextField(
+                value = password,
+                onValueChange = { password = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Password") },
+                singleLine = true
+            )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(enabled = !busy, onClick = {
+                    busy = true
+                    scope.launch {
+                        runCatching {
+                            com.riyaz.rsssmarttime.account.FirebaseAuthRepository(activity)
+                                .signIn(email, password)
+                        }.onSuccess {
+                            message = "Signed in. Cloud sync can now use this account."
+                        }.onFailure {
+                            message = it.message ?: "Sign-in failed."
+                        }
+                        busy = false
+                    }
+                }) { Text("Sign In") }
+
+                Button(enabled = !busy, onClick = {
+                    busy = true
+                    scope.launch {
+                        runCatching {
+                            com.riyaz.rsssmarttime.account.FirebaseAuthRepository(activity)
+                                .createAccount(email, password)
+                        }.onSuccess {
+                            message = "Account created. Cloud sync is ready."
+                        }.onFailure {
+                            message = it.message ?: "Account creation failed."
+                        }
+                        busy = false
+                    }
+                }) { Text("Create") }
+            }
+
+            Button(enabled = !busy, onClick = {
+                busy = true
+                scope.launch {
+                    runCatching {
+                        com.riyaz.rsssmarttime.account.FirebaseAuthRepository(activity)
+                            .signInWithGoogle(activity)
+                    }.onSuccess {
+                        message = "Google account signed in. Cloud sync is ready."
+                    }.onFailure {
+                        message = it.message ?: "Google sign-in failed."
+                    }
+                    busy = false
+                }
+            }) { Text("Continue with Google") }
+
+            Text(message, color = Color(0xFF9E9E9E))
+            Text(
+                "Same account on another phone → download/sync the same alarms, Smart Actions and future SmartTime data.",
+                color = Color(0xFFBDBDBD)
+            )
         }
     }
 }
