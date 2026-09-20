@@ -35,12 +35,13 @@ private fun SmartTimeApp() {
     var page by remember { mutableStateOf("home") }
     when (page) {
         "sleep" -> SleepScreen(onBack = { page = "home" })
-        else -> HomeScreen(onSleep = { page = "sleep" })
+        "tools" -> ToolsScreen(onBack = { page = "home" })
+        else -> HomeScreen(onSleep = { page = "sleep" }, onTools = { page = "tools" })
     }
 }
 
 @Composable
-private fun HomeScreen(onSleep: () -> Unit) {
+private fun HomeScreen(onSleep: () -> Unit, onTools: () -> Unit) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) { now = System.currentTimeMillis(); kotlinx.coroutines.delay(1000) }
@@ -80,7 +81,7 @@ private fun HomeScreen(onSleep: () -> Unit) {
                         Text("Smart Actions", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                         Text("Automate what should happen at the right time.", color = Color(0xFFB8B8B8), style = MaterialTheme.typography.bodySmall)
                         Text("Schedule → Trigger → Execute", color = Color(0xFF9E9E9E))
-                        TextButton(onClick = {}) { Text("+ Create Smart Action", color = Color(0xFFD8B15A)) }
+                        TextButton(onClick = onTools) { Text("+ Create Smart Action", color = Color(0xFFD8B15A)) }
                     }
                 }
             }
@@ -184,5 +185,36 @@ private fun SleepScreen(onBack: () -> Unit) {
 private fun MiniCard(title: String, modifier: Modifier) {
     Card(modifier, shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(Color(0xFF151515))) {
         Column(Modifier.padding(16.dp)) { Text(title, color = Color.White, fontWeight = FontWeight.SemiBold) }
+    }
+}
+
+@Composable
+private fun ToolsScreen(onBack: () -> Unit) {
+    Surface(Modifier.fillMaxSize(), color = Color(0xFF080808)) {
+        LazyColumn(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            item {
+                TextButton(onClick = onBack) { Text("← Back", color = Color(0xFFD8B15A)) }
+                Text("Smart Time Tools", color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("Build the schedule, then let SmartTime execute it.", color = Color(0xFF9E9E9E))
+            }
+            item { ToolCard("Smart Actions", "Schedule → Trigger → Execute", "Create automated time-based action sequences.") }
+            item { ToolCard("Alarms", "Wake & reminder scheduling", "Configure repeat rules, sound, vibration, snooze and challenges.") }
+            item { ToolCard("Timer", "Multiple countdown timers", "Run named timers independently with background completion alerts.") }
+            item { ToolCard("Stopwatch", "Precision elapsed time", "Start, pause, resume, reset and record laps.") }
+            item { ToolCard("World Clock", "Time zones at a glance", "Compare cities and reorder your saved clocks.") }
+        }
+    }
+}
+
+@Composable
+private fun ToolCard(title: String, subtitle: String, description: String) {
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(Color(0xFF151515))) {
+        Column(Modifier.padding(20.dp)) {
+            Text(title, color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(subtitle, color = Color(0xFFD8B15A), style = MaterialTheme.typography.labelMedium)
+            Spacer(Modifier.height(6.dp))
+            Text(description, color = Color(0xFF9E9E9E))
+            TextButton(onClick = {}) { Text("Open", color = Color(0xFFD8B15A)) }
+        }
     }
 }
