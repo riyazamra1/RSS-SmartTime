@@ -3,11 +3,17 @@ package com.riyaz.rsssmarttime.data
 import java.time.DayOfWeek
 import java.time.LocalDateTime
 
-enum class ActionType { NOTIFICATION, START_TIMER, OPEN_APP, SEND_SMS, RING, VIBRATE, SILENT_OR_DND }
+enum class ActionType { NOTIFICATION, START_TIMER, START_SLEEP_MEDITATION, OPEN_APP, SEND_SMS, RING, VIBRATE, SILENT_OR_DND }
 enum class RepeatRule { ONCE, DAILY, WEEKDAYS, WEEKENDS, WEEKLY, CUSTOM }
 enum class ExecutionStatus { SCHEDULED, RUNNING, COMPLETED, FAILED, DISABLED }
 
-data class SmartActionStep(val id: Long, val type: ActionType, val label: String, val enabled: Boolean = true)
+data class SmartActionStep(
+    val id: Long,
+    val type: ActionType,
+    val label: String,
+    val enabled: Boolean = true,
+    val payload: String = ""
+)
 
 data class SmartAction(
     val id: Long,
