@@ -245,6 +245,7 @@ private fun SmartActionsScreen(onBack: () -> Unit) {
     var selectedSteps by remember { mutableStateOf(setOf(ActionType.NOTIFICATION)) }
     val historyStore = remember { SmartActionHistoryStore(context) }
     val history by historyStore.records.collectAsState(initial = emptyList())
+    val savedActions by store.actions.collectAsState(initial = emptyList())
     var message by remember { mutableStateOf<String?>(null) }
 
     Surface(Modifier.fillMaxSize(), color = Color(0xFF080808)) {
@@ -321,38 +322,62 @@ private fun SmartActionsScreen(onBack: () -> Unit) {
             }
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Column { Text("Enabled", color = Color.White, fontWeight = FontWeight.SemiBold); Text(if (enabled) "Ready to schedule" else "Disabled", color = Color(0xFF8F8F8F)) }
+                    Column {
+                        Text("Enabled", color = Color(0xFFFFFFFF), fontWeight = FontWeight.SemiBold)
+                        Text(if (enabled) "Ready to schedule" else "Disabled", color = Color(0xFF8F8F8F))
+                    }
                     Switch(checked = enabled, onCheckedChange = { enabled = it })
                 }
                 Spacer(Modifier.height(8.dp))
-                Button(enabled = enabled && title.isNotBlank(), onClick = {
-                    val now = LocalDateTime.now()
-                    var trigger = LocalDateTime.of(now.toLocalDate(), selectedTime)
-                    if (!trigger.isAfter(now)) trigger = trigger.plusDays(1)
-                    val action = SmartAction(
-                        id = System.currentTimeMillis(), title = title.trim(), triggerAt = trigger,
-                        repeatRule = when (repeat) {
-                            "Daily" -> com.riyaz.rsssmarttime.data.RepeatRule.DAILY
-                            "Weekdays" -> com.riyaz.rsssmarttime.data.RepeatRule.WEEKDAYS
-                            "Custom" -> com.riyaz.rsssmarttime.data.RepeatRule.CUSTOM
-                            else -> com.riyaz.rsssmarttime.data.RepeatRule.ONCE
-                        },
-                        steps = selectedSteps.toList().sortedBy { it.ordinal }.mapIndexed { index, type -> SmartActionStep(action.id + index + 1, type, type.name.replace("_", " "), payload = if (type == ActionType.NOTIFICATION) title.trim() else "") },
-                        enabled = true, status = ExecutionStatus.SCHEDULED,
-                        notifyOneHourBefore = oneHour, notifyTenMinutesBefore = tenMinutes
-                    )
-                    scope.launch {
-                        val current = store.actions.first()
-                        store.save((current.filterNot { it.id == action.id } + action).sortedBy { it.triggerAt })
-                        scheduler.schedule(action)
-                        message = "Scheduled for ${String.format(Locale.getDefault(), "%02d:%02d", trigger.hour, trigger.minute)}"
-                    }
-                }, modifier = Modifier.fillMaxWidth()) { Text("Schedule Smart Action") }
+                Button(
+                    enabled = enabled && title.isNotBlank() && selectedSteps.isNotEmpty(),
+                    onClick = {
+                        val now = LocalDateTime.now()
+                        var trigger = LocalDateTime.of(now.toLocalDate(), selectedTime)
+                        if (!trigger.isAfter(now)) trigger = trigger.plusDays(1)
+                        val actionId = System.currentTimeMillis()
+                        val action = SmartAction(
+                            id = actionId, title = title.trim(), triggerAt = trigger,
+                            repeatRule = when (repeat) {
+                                "Daily" -> com.riyaz.rsssmarttime.data.RepeatRule.DAILY
+                                "Weekdays" -> com.riyaz.rsssmarttime.data.RepeatRule.WEEKDAYS
+                                "Custom" -> com.riyaz.rsssmarttime.data.RepeatRule.CUSTOM
+                                else -> com.riyaz.rsssmarttime.data.RepeatRule.ONCE
+                            },
+                            steps = selectedSteps.toList().sortedBy { it.ordinal }.mapIndexed { index, type ->
+                                SmartActionStep(actionId + index + 1, type, type.name.replace("_", " "), payload = if (type == ActionType.NOTIFICATION) title.trim() else "")
+                            },
+                            enabled = true, status = ExecutionStatus.SCHEDULED,
+                            notifyOneHourBefore = oneHour, notifyTenMinutesBefore = tenMinutes
+                        )
+                        scope.launch {
+                            store.save((savedActions.filterNot { it.id == action.id } + action).sortedBy { it.triggerAt })
+                            scheduler.schedule(action)
+                            message = "Scheduled " + action.steps.size + " step(s) for " + String.format(Locale.getDefault(), "%02d:%02d", trigger.hour, trigger.minute)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Schedule Smart Action") }
                 message?.let { Text(it, color = Color(0xFFD8B15A), modifier = Modifier.padding(top = 8.dp)) }
-            if (history.isNotEmpty()) {
-                item {
-                    Text("EXECUTION HISTORY", color = Color(0xFFD8B15A), fontWeight = FontWeight.Bold)
+            }
+            item {
+                Text("SAVED ACTIONS", color = Color(0xFFD8B15A), fontWeight = FontWeight.Bold)
+                if (savedActions.isEmpty()) Text("No Smart Actions scheduled yet.", color = Color(0xFF8F8F8F))
+                savedActions.take(8).forEach { action ->
+                    Card(Modifier.fillMaxWidth().padding(top = 8.dp), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(Color(0xFF151515))) {
+                        Column(Modifier.padding(14.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(action.title, color = Color.White, fontWeight = FontWeight.SemiBold)
+                                Text(action.status.name, color = Color(0xFFD8B15A), style = MaterialTheme.typography.labelSmall)
+                            }
+                            Text(action.triggerAt.toString(), color = Color(0xFF9E9E9E), style = MaterialTheme.typography.bodySmall)
+                            Text(action.steps.joinToString(" • ") { it.label }, color = Color(0xFFB8B8B8), style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
                 }
+            }
+            if (history.isNotEmpty()) {
+                item { Text("EXECUTION HISTORY", color = Color(0xFFD8B15A), fontWeight = FontWeight.Bold) }
                 items(history.take(12), key = { it.id }) { record ->
                     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(Color(0xFF151515))) {
                         Column(Modifier.padding(14.dp)) {
@@ -365,11 +390,6 @@ private fun SmartActionsScreen(onBack: () -> Unit) {
                         }
                     }
                 }
-            }
-            item {
-                Text("SAVED ACTIONS", color = Color(0xFFD8B15A), fontWeight = FontWeight.Bold)
-                if (savedActions.isEmpty()) Text("No Smart Actions scheduled yet.", color = Color(0xFF8F8F8F))
-            }
             }
         }
     }
