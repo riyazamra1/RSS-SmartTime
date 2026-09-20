@@ -17,5 +17,9 @@ data class SmartAction(
     val customDays: Set<DayOfWeek> = emptySet(),
     val steps: List<SmartActionStep>,
     val enabled: Boolean = true,
-    val status: ExecutionStatus = ExecutionStatus.SCHEDULED
+    val status: ExecutionStatus = ExecutionStatus.SCHEDULED,
+    val notifyOneHourBefore: Boolean = true,
+    val notifyOneHourMinutes: Int = 60,
+    val notifyTenMinutesBefore: Boolean = true,
+    val notifyTenMinutes: Int = 10
 )
