@@ -53,12 +53,21 @@ private fun HomeScreen(onSleep: () -> Unit) {
                 Text("RSS SmartTime", color = Color(0xFFD8B15A), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text("AI Clock • Smart Actions • Animated Widgets", color = Color(0xFF8F8F8F), style = MaterialTheme.typography.labelMedium)
                 Text("Time. Triggers. Intelligence.", color = Color(0xFFB8B8B8))
+                Spacer(Modifier.height(10.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("AI Clock", "Smart Actions", "Animated Widgets").forEach { feature ->
+                        Surface(shape = RoundedCornerShape(50), color = Color(0xFF151515)) {
+                            Text(feature, color = Color(0xFFD8B15A), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
+                        }
+                    }
+                }
             }
             item {
                 Card(shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(Color(0xFF151515)), modifier = Modifier.fillMaxWidth()) {
                     Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF211C12), Color(0xFF111111)))).padding(24.dp)) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                             Text("AI CLOCK", color = Color(0xFFD8B15A), fontWeight = FontWeight.Bold)
+                            Text("Your intelligent time center", color = Color(0xFF8F8F8F), style = MaterialTheme.typography.labelSmall)
                             Text(time, color = Color.White, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Light)
                             Text(date, color = Color(0xFFBDBDBD))
                         }
@@ -69,6 +78,7 @@ private fun HomeScreen(onSleep: () -> Unit) {
                 Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(Color(0xFF151515)), modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(20.dp)) {
                         Text("Smart Actions", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                        Text("Automate what should happen at the right time.", color = Color(0xFFB8B8B8), style = MaterialTheme.typography.bodySmall)
                         Text("Schedule → Trigger → Execute", color = Color(0xFF9E9E9E))
                         TextButton(onClick = {}) { Text("+ Create Smart Action", color = Color(0xFFD8B15A)) }
                     }
@@ -78,6 +88,7 @@ private fun HomeScreen(onSleep: () -> Unit) {
                 Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(Color(0xFF151515)), modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(20.dp)) {
                         Text("Sleep & Meditation", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                        Text("Wind down with focused, timed sessions.", color = Color(0xFFB8B8B8), style = MaterialTheme.typography.bodySmall)
                         Text("Sleep music • meditation • timer • fade-out", color = Color(0xFF9E9E9E))
                         Spacer(Modifier.height(8.dp))
                         Button(onClick = onSleep) { Text("Open Sleep Studio") }
