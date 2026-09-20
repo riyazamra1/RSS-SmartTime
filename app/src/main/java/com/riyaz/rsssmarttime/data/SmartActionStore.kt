@@ -13,65 +13,49 @@ private val Context.smartActionDataStore by preferencesDataStore(name = "smartti
 
 class SmartActionStore(private val context: Context) {
     private val key = stringPreferencesKey("actions")
-
-    val actions: Flow<List<SmartAction>> = context.smartActionDataStore.data.map { prefs ->
-        decode(prefs[key].orEmpty())
-    }
+    val actions: Flow<List<SmartAction>> = context.smartActionDataStore.data.map { decode(it[key].orEmpty()) }
 
     suspend fun save(actions: List<SmartAction>) {
-        context.smartActionDataStore.edit { prefs -> prefs[key] = encode(actions) }
+        context.smartActionDataStore.edit { it[key] = encode(actions) }
     }
 
-    private fun encode(actions: List<SmartAction>): String = actions.joinToString("\n") { action ->
-        val steps = action.steps.joinToString(";") { step ->
-            listOf(step.id, step.type.name, escape(step.label), step.enabled).joinToString("|")
+    private fun encode(actions: List<SmartAction>): String = actions.joinToString("\n") { a ->
+        val steps = a.steps.joinToString(";") { s ->
+            listOf(s.id, s.type.name, escape(s.label), s.enabled, escape(s.payload)).joinToString("|")
         }
-        listOf(
-            action.id, escape(action.title), action.triggerAt.toString(),
-            action.repeatRule.name, action.customDays.joinToString(",") { it.name },
-            action.enabled, action.status.name,
-            action.notifyOneHourBefore, action.notifyOneHourMinutes,
-            action.notifyTenMinutesBefore, action.notifyTenMinutes, steps
-        ).joinToString("~")
+        listOf(a.id, escape(a.title), a.triggerAt, a.repeatRule.name,
+            a.customDays.joinToString(",") { it.name }, a.enabled, a.status.name,
+            a.notifyOneHourBefore, a.notifyOneHourMinutes, a.notifyTenMinutesBefore,
+            a.notifyTenMinutes, a.updatedAtMillis, escape(a.deviceId), steps).joinToString("~")
     }
 
     private fun decode(raw: String): List<SmartAction> = raw.lineSequence().mapNotNull { line ->
         runCatching {
-            val parts = line.split("~", limit = 14)
-            if (parts.size < 8) return@runCatching null
-            val days = parts[4].takeIf { it.isNotBlank() }?.split(",")
-                ?.map { DayOfWeek.valueOf(it) }?.toSet() ?: emptySet()
-            val modern = parts.size >= 14
-            val stepsField = parts[if (modern) 13 else 7]
-            val steps = stepsField.takeIf { it.isNotBlank() }?.split(";")?.mapNotNull { encoded ->
-                val s = encoded.split("|", limit = 4)
-                if (s.size == 4) SmartActionStep(
-                    s[0].toLong(), ActionType.valueOf(s[1]), unescape(s[2]), s[3].toBoolean()
+            val p = line.split("~", limit = 14)
+            if (p.size < 8) return@runCatching null
+            val modern = p.size >= 14
+            val days = p[4].takeIf { it.isNotBlank() }?.split(",")?.map { DayOfWeek.valueOf(it) }?.toSet() ?: emptySet()
+            val stepField = p[if (modern) 13 else 7]
+            val steps = stepField.takeIf { it.isNotBlank() }?.split(";")?.mapNotNull { rawStep ->
+                val s = rawStep.split("|", limit = 5)
+                if (s.size >= 4) SmartActionStep(
+                    s[0].toLong(), ActionType.valueOf(s[1]), unescape(s[2]), s[3].toBoolean(),
+                    if (s.size == 5) unescape(s[4]) else ""
                 ) else null
             } ?: emptyList()
-
             SmartAction(
-                id = parts[0].toLong(),
-                title = unescape(parts[1]),
-                triggerAt = LocalDateTime.parse(parts[2]),
-                repeatRule = RepeatRule.valueOf(parts[3]),
-                customDays = days,
-                steps = steps,
-                enabled = parts[5].toBoolean(),
-                status = ExecutionStatus.valueOf(parts[6]),
-                notifyOneHourBefore = if (modern) parts[7].toBoolean() else true,
-                notifyOneHourMinutes = if (modern) parts[8].toInt().coerceIn(1, 1440) else 60,
-                notifyTenMinutesBefore = if (modern) parts[9].toBoolean() else true,
-                notifyTenMinutes = if (modern) parts[10].toInt().coerceIn(1, 1440) else 10,
-                updatedAtMillis = if (modern) parts[11].toLongOrNull() ?: System.currentTimeMillis() else System.currentTimeMillis(),
-                deviceId = if (modern) unescape(parts[12]) else ""
+                p[0].toLong(), unescape(p[1]), LocalDateTime.parse(p[2]), RepeatRule.valueOf(p[3]),
+                days, steps, p[5].toBoolean(), ExecutionStatus.valueOf(p[6]),
+                if (modern) p[7].toBoolean() else true,
+                if (modern) p[8].toInt().coerceIn(1, 1440) else 60,
+                if (modern) p[9].toBoolean() else true,
+                if (modern) p[10].toInt().coerceIn(1, 1440) else 10,
+                if (modern) p[11].toLongOrNull() ?: System.currentTimeMillis() else System.currentTimeMillis(),
+                if (modern) unescape(p[12]) else ""
             )
         }.getOrNull()
     }.toList()
 
-    private fun escape(value: String): String =
-        value.replace("\\", "\\\\").replace("|", "\\|").replace("~", "\\~")
-
-    private fun unescape(value: String): String =
-        value.replace("\\~", "~").replace("\\|", "|").replace("\\\\", "\\")
+    private fun escape(v: String) = v.replace("\\", "\\\\").replace("|", "\\|").replace("~", "\\~")
+    private fun unescape(v: String) = v.replace("\\~", "~").replace("\\|", "|").replace("\\\\", "\\")
 }
