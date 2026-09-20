@@ -30,7 +30,8 @@ object SmartActionCloudMapper {
                         "id" to step.id,
                         "type" to step.type.name,
                         "label" to step.label,
-                        "enabled" to step.enabled
+                        "enabled" to step.enabled,
+                        "payload" to step.payload
                     )
                 }
             ),
@@ -50,7 +51,8 @@ object SmartActionCloudMapper {
                 id = (map["id"] as? Number)?.toLong() ?: return@mapNotNull null,
                 type = ActionType.valueOf(map["type"] as String),
                 label = map["label"] as? String ?: "",
-                enabled = map["enabled"] as? Boolean ?: true
+                enabled = map["enabled"] as? Boolean ?: true,
+                payload = map["payload"] as? String ?: ""
             )
         }
         SmartAction(
