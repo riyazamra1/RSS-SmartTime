@@ -51,6 +51,7 @@ private fun HomeScreen(onSleep: () -> Unit) {
         LazyColumn(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item {
                 Text("RSS SmartTime", color = Color(0xFFD8B15A), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("AI Clock • Smart Actions • Animated Widgets", color = Color(0xFF8F8F8F), style = MaterialTheme.typography.labelMedium)
                 Text("Time. Triggers. Intelligence.", color = Color(0xFFB8B8B8))
             }
             item {
