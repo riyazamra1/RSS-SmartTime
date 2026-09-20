@@ -3,6 +3,7 @@ package com.riyaz.rsssmarttime.sync
 import android.content.Context
 import com.riyaz.rsssmarttime.data.SmartAction
 import com.riyaz.rsssmarttime.data.SmartActionStore
+import com.riyaz.rsssmarttime.sleep.SleepMeditationSession
 import kotlinx.coroutines.flow.first
 
 class SmartTimeCloudSync(context: Context) {
@@ -20,6 +21,15 @@ class SmartTimeCloudSync(context: Context) {
             .filterNot { it.deleted }
             .mapNotNull(SmartActionCloudMapper::fromDocument)
     }
+
+    suspend fun pushSleepMeditationSession(session: SleepMeditationSession) {
+        cloud.upsert(SleepMeditationCloudMapper.toDocument(session, deviceId))
+    }
+
+    suspend fun pullSleepMeditationSessions(): List<SleepMeditationSession> =
+        cloud.readCollection(SyncCollections.SLEEP_MEDITATION_SESSIONS)
+            .filterNot { it.deleted }
+            .mapNotNull(SleepMeditationCloudMapper::fromDocument)
 
     suspend fun replaceLocalSmartActionsFromCloud() {
         localActions.save(pullSmartActions())
