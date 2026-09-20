@@ -14,20 +14,23 @@ class SmartActionEngine(private val capabilityResolver: ActionCapabilityResolver
     }
 
     fun plan(action: SmartAction): SmartActionExecutionResult {
-        val errors = validate(action)
-        if (errors.isNotEmpty()) {
-            return SmartActionExecutionResult(
-                action.id,
-                ExecutionStatus.FAILED,
-                action.steps.mapIndexedNotNull { index, step ->
-                    errors.getOrNull(index)?.let { StepExecutionResult(step.id, ExecutionStatus.FAILED, it) }
-                }
-            )
-        }
-        val steps = action.steps.filter(SmartActionStep::enabled).map { step ->
+        val results = action.steps.filter(SmartActionStep::enabled).map { step ->
             val capability = capabilityResolver.resolve(step.type)
-            StepExecutionResult(step.id, ExecutionStatus.SCHEDULED, capability.reason ?: "Ready for execution.")
+            if (!capability.supported) {
+                StepExecutionResult(step.id, ExecutionStatus.FAILED, step.label + ": unsupported on this device.")
+            } else {
+                StepExecutionResult(
+                    step.id,
+                    ExecutionStatus.SCHEDULED,
+                    capability.reason ?: "Ready for execution."
+                )
+            }
         }
-        return SmartActionExecutionResult(action.id, ExecutionStatus.SCHEDULED, steps)
+        val status = if (results.any { it.status == ExecutionStatus.FAILED }) {
+            ExecutionStatus.FAILED
+        } else {
+            ExecutionStatus.SCHEDULED
+        }
+        return SmartActionExecutionResult(action.id, status, results)
     }
 }
