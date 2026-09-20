@@ -13,13 +13,34 @@ class SmartActionScheduler(private val context: Context) {
 
     fun schedule(action: SmartAction) {
         if (!action.enabled) return
-        val millis = action.triggerAt.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        scheduleNotification(action, NotificationStage.ONE_HOUR, action.triggerAt.minusHours(1).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli())
+        scheduleNotification(action, NotificationStage.TEN_MINUTES, action.triggerAt.minusMinutes(10).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli())
+        scheduleExecution(action)
+    }
+
+    private fun scheduleNotification(action: SmartAction, stage: NotificationStage, millis: Long) {
+        if (millis <= System.currentTimeMillis()) return
         val intent = Intent(context, SmartActionReceiver::class.java).apply {
-            putExtra(EXTRA_ACTION_ID, action.id)
+            putExtra(SmartActionReceiver.EXTRA_ACTION_ID, action.id)
+            putExtra(SmartActionReceiver.EXTRA_NOTIFICATION_STAGE, stage.name)
         }
+        scheduleExact(intent, notificationRequestCode(action.id, stage), millis)
+    }
+
+    private fun scheduleExecution(action: SmartAction) {
+        val millis = action.triggerAt.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        if (millis <= System.currentTimeMillis()) return
+        val intent = Intent(context, SmartActionReceiver::class.java).apply {
+            putExtra(SmartActionReceiver.EXTRA_ACTION_ID, action.id)
+            putExtra(SmartActionReceiver.EXTRA_NOTIFICATION_STAGE, NotificationStage.TARGET.name)
+        }
+        scheduleExact(intent, action.id.hashCode(), millis)
+    }
+
+    private fun scheduleExact(intent: Intent, requestCode: Int, millis: Long) {
         val pending = PendingIntent.getBroadcast(
             context,
-            action.id.hashCode(),
+            requestCode,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -28,18 +49,30 @@ class SmartActionScheduler(private val context: Context) {
     }
 
     fun cancel(actionId: Long) {
-        val intent = Intent(context, SmartActionReceiver::class.java)
-        val pending = PendingIntent.getBroadcast(
+        NotificationStage.values().forEach { stage ->
+            val intent = Intent(context, SmartActionReceiver::class.java)
+            val pending = PendingIntent.getBroadcast(
+                context,
+                notificationRequestCode(actionId, stage),
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            alarmManager.cancel(pending)
+            pending.cancel()
+        }
+        val executionIntent = Intent(context, SmartActionReceiver::class.java)
+        val executionPending = PendingIntent.getBroadcast(
             context,
             actionId.hashCode(),
-            intent,
+            executionIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        alarmManager.cancel(pending)
-        pending.cancel()
+        alarmManager.cancel(executionPending)
+        executionPending.cancel()
     }
 
-    companion object {
-        const val EXTRA_ACTION_ID = "smart_action_id"
-    }
+    private fun notificationRequestCode(id: Long, stage: NotificationStage): Int =
+        (id xor (stage.ordinal.toLong() + 1)).hashCode()
+
+    enum class NotificationStage { ONE_HOUR, TEN_MINUTES, TARGET }
 }
