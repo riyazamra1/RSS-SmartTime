@@ -21,5 +21,7 @@ data class SmartAction(
     val notifyOneHourBefore: Boolean = true,
     val notifyOneHourMinutes: Int = 60,
     val notifyTenMinutesBefore: Boolean = true,
-    val notifyTenMinutes: Int = 10
+    val notifyTenMinutes: Int = 10,
+    val updatedAtMillis: Long = System.currentTimeMillis(),
+    val deviceId: String = ""
 )
