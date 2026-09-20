@@ -4,40 +4,20 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.riyaz.rsssmarttime.sleep.BuiltInSleepPresets
+import com.riyaz.rsssmarttime.sleep.SleepAudioEngine
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -46,224 +26,151 @@ import java.util.Locale
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { SmartTimeApp(this) }
+        setContent { SmartTimeApp() }
     }
 }
 
 @Composable
-private fun SmartTimeApp(activity: MainActivity) {
-    var showAccount by remember { mutableStateOf(false) }
-    if (showAccount) {
-        AccountScreen(activity = activity, onBack = { showAccount = false })
-    } else {
-        SmartTimeHome(onAccount = { showAccount = true })
+private fun SmartTimeApp() {
+    var page by remember { mutableStateOf("home") }
+    when (page) {
+        "sleep" -> SleepScreen(onBack = { page = "home" })
+        else -> HomeScreen(onSleep = { page = "sleep" })
     }
 }
 
 @Composable
-private fun SmartTimeHome(onAccount: () -> Unit = {}) {
+private fun HomeScreen(onSleep: () -> Unit) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-
     LaunchedEffect(Unit) {
-        while (true) {
-            now = System.currentTimeMillis()
-            kotlinx.coroutines.delay(1000)
-        }
+        while (true) { now = System.currentTimeMillis(); kotlinx.coroutines.delay(1000) }
     }
-
     val time = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(now))
     val date = SimpleDateFormat("EEEE, dd MMMM", Locale.getDefault()).format(Date(now))
-
-    Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF080808)) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        "RSS SmartTime",
-                        color = Color(0xFFD8B15A),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text("Time. Triggers. Intelligence.", color = Color(0xFFB8B8B8))
-                }
-                TextButton(onClick = onAccount) { Text("Account", color = Color(0xFFD8B15A), fontWeight = FontWeight.Bold) }
+    Surface(Modifier.fillMaxSize(), color = Color(0xFF080808)) {
+        LazyColumn(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            item {
+                Text("RSS SmartTime", color = Color(0xFFD8B15A), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("Time. Triggers. Intelligence.", color = Color(0xFFB8B8B8))
             }
-
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(28.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF151515))
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(Color(0xFF211C12), Color(0xFF111111))
-                            )
-                        )
-                        .padding(24.dp)
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                        Text("AI CLOCK", color = Color(0xFFD8B15A), fontWeight = FontWeight.Bold)
+            item {
+                Card(shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(Color(0xFF151515)), modifier = Modifier.fillMaxWidth()) {
+                    Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF211C12), Color(0xFF111111)))).padding(24.dp)) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                            Text("AI CLOCK", color = Color(0xFFD8B15A), fontWeight = FontWeight.Bold)
+                            Text(time, color = Color.White, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Light)
+                            Text(date, color = Color(0xFFBDBDBD))
+                        }
+                    }
+                }
+            }
+            item {
+                Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(Color(0xFF151515)), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(20.dp)) {
+                        Text("Smart Actions", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                        Text("Schedule → Trigger → Execute", color = Color(0xFF9E9E9E))
+                        TextButton(onClick = {}) { Text("+ Create Smart Action", color = Color(0xFFD8B15A)) }
+                    }
+                }
+            }
+            item {
+                Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(Color(0xFF151515)), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(20.dp)) {
+                        Text("Sleep & Meditation", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                        Text("Sleep music • meditation • timer • fade-out", color = Color(0xFF9E9E9E))
                         Spacer(Modifier.height(8.dp))
-                        Text(
-                            time,
-                            color = Color.White,
-                            style = MaterialTheme.typography.displayMedium,
-                            fontWeight = FontWeight.Light
-                        )
-                        Text(date, color = Color(0xFFBDBDBD))
-                        Spacer(Modifier.height(12.dp))
-                        Text(
-                            "Ready to understand your next time-based request.",
-                            color = Color(0xFF9E9E9E)
-                        )
+                        Button(onClick = onSleep) { Text("Open Sleep Studio") }
                     }
                 }
             }
-
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF161616))
-            ) {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Text(
-                        "What should happen next?",
-                        color = Color.White,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        "Create a Smart Action with a time, trigger and action sequence.",
-                        color = Color(0xFF9E9E9E)
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    TextButton(onClick = { }) {
-                        Text("+ Create Smart Action", color = Color(0xFFD8B15A))
-                    }
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    MiniCard("Animated Widgets", Modifier.weight(1f))
+                    MiniCard("AI Briefing", Modifier.weight(1f))
                 }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                HeroCard("Smart Actions", "Schedule • Trigger • Execute", Modifier.weight(1f))
-                HeroCard("Widgets", "Animated • Battery-aware", Modifier.weight(1f))
             }
         }
     }
 }
 
 @Composable
-private fun AccountScreen(activity: MainActivity, onBack: () -> Unit) {
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var message by remember { mutableStateOf("Sign in to sync SmartTime across your devices.") }
-    var busy by remember { mutableStateOf(false) }
+private fun SleepScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
+    val engine = remember { SleepAudioEngine() }
+    var selectedId by remember { mutableStateOf(BuiltInSleepPresets.all.first().id) }
+    var duration by remember { mutableIntStateOf(30) }
+    var playing by remember { mutableStateOf(false) }
+    var guided by remember { mutableStateOf(false) }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF080808)) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            TextButton(onClick = onBack) { Text("← Back", color = Color(0xFFD8B15A)) }
-            Text("RSS SmartTime Account", color = Color.White, style = MaterialTheme.typography.headlineSmall)
-            Text("Login / Create Account", color = Color(0xFFD8B15A), fontWeight = FontWeight.Bold)
+    DisposableEffect(Unit) { onDispose { engine.stop() } }
+    val selected = BuiltInSleepPresets.find(selectedId)
 
-            OutlinedTextField(
-                value = email,
-                onValueChange = { email = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Email") },
-                singleLine = true
-            )
-            OutlinedTextField(
-                value = password,
-                onValueChange = { password = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Password") },
-                singleLine = true
-            )
-
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(enabled = !busy, onClick = {
-                    busy = true
-                    scope.launch {
-                        runCatching {
-                            com.riyaz.rsssmarttime.account.FirebaseAuthRepository(activity)
-                                .signIn(email, password)
-                        }.onSuccess {
-                            message = "Signed in. Cloud sync can now use this account."
-                        }.onFailure {
-                            message = it.message ?: "Sign-in failed."
-                        }
-                        busy = false
-                    }
-                }) { Text("Sign In") }
-
-                Button(enabled = !busy, onClick = {
-                    busy = true
-                    scope.launch {
-                        runCatching {
-                            com.riyaz.rsssmarttime.account.FirebaseAuthRepository(activity)
-                                .createAccount(email, password)
-                        }.onSuccess {
-                            message = "Account created. Cloud sync is ready."
-                        }.onFailure {
-                            message = it.message ?: "Account creation failed."
-                        }
-                        busy = false
-                    }
-                }) { Text("Create") }
+    Surface(Modifier.fillMaxSize(), color = Color(0xFF080808)) {
+        LazyColumn(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            item {
+                TextButton(onClick = onBack) { Text("← Back", color = Color(0xFFD8B15A)) }
+                Text("Sleep & Meditation Studio", color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("Offline, battery-conscious generated ambience.", color = Color(0xFF9E9E9E))
             }
-
-            Button(enabled = !busy, onClick = {
-                busy = true
-                scope.launch {
-                    runCatching {
-                        com.riyaz.rsssmarttime.account.FirebaseAuthRepository(activity)
-                            .signInWithGoogle(activity)
-                    }.onSuccess {
-                        message = "Google account signed in. Cloud sync is ready."
-                    }.onFailure {
-                        message = it.message ?: "Google sign-in failed."
+            item {
+                Text("Session duration", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(5, 10, 20, 30, 45, 60, 90).forEach { minutes ->
+                        FilterChip(selected = duration == minutes, onClick = { duration = minutes }, label = { Text("${minutes}m") })
                     }
-                    busy = false
                 }
-            }) { Text("Continue with Google") }
-
-            Text(message, color = Color(0xFF9E9E9E))
-            Text(
-                "Same account on another phone → download/sync the same alarms, Smart Actions and future SmartTime data.",
-                color = Color(0xFFBDBDBD)
-            )
+            }
+            item { Text("Sleep sounds", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
+            items(BuiltInSleepPresets.all) { preset ->
+                Card(
+                    onClick = { selectedId = preset.id },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(if (preset.id == selectedId) Color(0xFF2A2418) else Color(0xFF151515))
+                ) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text(preset.name, color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text(preset.description, color = Color(0xFF9E9E9E))
+                        Text(preset.type.name.replace('_', ' '), color = Color(0xFFD8B15A), style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = guided, onCheckedChange = { guided = it })
+                    Text("Guided relaxation mode", color = Color.White)
+                }
+                Text("Fade in 8s • fade out 30s • automatic stop at session end", color = Color(0xFF8F8F8F), style = MaterialTheme.typography.bodySmall)
+            }
+            item {
+                Button(
+                    enabled = selected != null,
+                    onClick = {
+                        selected?.let { preset ->
+                            if (playing) {
+                                engine.stop()
+                                playing = false
+                            } else {
+                                engine.play(preset, duration, 8, 30, scope)
+                                playing = true
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(if (playing) "Stop Sleep Session" else "Start ${duration}-Minute Session") }
+            }
+            item {
+                Text("AI Sleep Session", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text("Local-first session layer is ready for guided narration and richer licensed/generated tracks.", color = Color(0xFF9E9E9E))
+            }
         }
     }
 }
 
 @Composable
-private fun HeroCard(title: String, subtitle: String, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF151515))
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(title, color = Color.White, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(5.dp))
-            Text(subtitle, color = Color(0xFF8F8F8F), style = MaterialTheme.typography.bodySmall)
-        }
+private fun MiniCard(title: String, modifier: Modifier) {
+    Card(modifier, shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(Color(0xFF151515))) {
+        Column(Modifier.padding(16.dp)) { Text(title, color = Color.White, fontWeight = FontWeight.SemiBold) }
     }
 }
