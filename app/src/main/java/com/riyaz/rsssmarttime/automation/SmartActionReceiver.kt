@@ -7,11 +7,16 @@ import android.util.Log
 
 class SmartActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val actionId = intent.getLongExtra(SmartActionScheduler.EXTRA_ACTION_ID, -1L)
+        val actionId = intent.getLongExtra(EXTRA_ACTION_ID, -1L)
         if (actionId == -1L) return
-        Log.i("RSSSmartTime", "Smart Action trigger received: $actionId")
-        // Execution is intentionally separated from scheduling.
-        // The next layer will load the persisted action, validate capabilities,
-        // execute each enabled step, and record individual results.
+        val stage = intent.getStringExtra(EXTRA_NOTIFICATION_STAGE) ?: return
+        Log.i("RSSSmartTime", "Smart Action $stage trigger received: $actionId")
+        // Notification UI and actual action execution are implemented separately.
+        // There is intentionally no persistent notification before the one-hour window.
+    }
+
+    companion object {
+        const val EXTRA_ACTION_ID = "smart_action_id"
+        const val EXTRA_NOTIFICATION_STAGE = "smart_action_notification_stage"
     }
 }
