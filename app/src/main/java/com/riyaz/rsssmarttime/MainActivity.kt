@@ -1,5 +1,6 @@
 package com.riyaz.rsssmarttime
 
+import android.app.TimePickerDialog
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -16,12 +17,20 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.riyaz.rsssmarttime.data.ActionType
+import com.riyaz.rsssmarttime.data.ExecutionStatus
+import com.riyaz.rsssmarttime.data.SmartAction
+import com.riyaz.rsssmarttime.data.SmartActionStep
+import com.riyaz.rsssmarttime.data.SmartActionStore
+import com.riyaz.rsssmarttime.scheduler.SmartActionScheduler
 import com.riyaz.rsssmarttime.sleep.BuiltInSleepPresets
 import com.riyaz.rsssmarttime.sleep.SleepAudioEngine
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.time.LocalDateTime
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -222,10 +231,18 @@ private fun ToolCard(title: String, subtitle: String, description: String, onCli
 
 @Composable
 private fun SmartActionsScreen(onBack: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    val store = remember { SmartActionStore(context) }
+    val scheduler = remember { SmartActionScheduler(context) }
     var enabled by remember { mutableStateOf(true) }
     var oneHour by remember { mutableStateOf(true) }
     var tenMinutes by remember { mutableStateOf(true) }
     var title by remember { mutableStateOf("Evening Routine") }
+    var selectedTime by remember { mutableStateOf(java.time.LocalTime.now().plusHours(1).withSecond(0).withNano(0)) }
+    var repeat by remember { mutableStateOf("Once") }
+    var message by remember { mutableStateOf<String?>(null) }
+
     Surface(Modifier.fillMaxSize(), color = Color(0xFF080808)) {
         LazyColumn(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item {
@@ -238,13 +255,19 @@ private fun SmartActionsScreen(onBack: () -> Unit) {
                     Column(Modifier.padding(20.dp)) {
                         Text("Automation", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                         OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Action name") }, modifier = Modifier.fillMaxWidth())
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(12.dp))
                         Text("WHEN", color = Color(0xFFD8B15A), fontWeight = FontWeight.Bold)
-                        Text("Today • Select time", color = Color.White)
+                        OutlinedButton(onClick = {
+                            TimePickerDialog(context, { _, hour, minute -> selectedTime = java.time.LocalTime.of(hour, minute) }, selectedTime.hour, selectedTime.minute, true).show()
+                        }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Today • ${String.format(Locale.getDefault(), "%02d:%02d", selectedTime.hour, selectedTime.minute)}")
+                        }
                         Spacer(Modifier.height(12.dp))
                         Text("REPEAT", color = Color(0xFFD8B15A), fontWeight = FontWeight.Bold)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf("Once", "Daily", "Weekdays", "Custom").forEach { FilterChip(selected = it == "Once", onClick = {}, label = { Text(it) }) }
+                            listOf("Once", "Daily", "Weekdays", "Custom").forEach { option ->
+                                FilterChip(selected = repeat == option, onClick = { repeat = option }, label = { Text(option) })
+                            }
                         }
                     }
                 }
@@ -254,7 +277,7 @@ private fun SmartActionsScreen(onBack: () -> Unit) {
                 Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(Color(0xFF151515))) {
                     Column(Modifier.padding(16.dp)) {
                         Text("Notification", color = Color.White, fontWeight = FontWeight.SemiBold)
-                        Text("Send a SmartTime notification", color = Color(0xFF9E9E9E))
+                        Text("Create a SmartTime notification action", color = Color(0xFF9E9E9E))
                     }
                 }
                 Spacer(Modifier.height(8.dp))
@@ -269,21 +292,42 @@ private fun SmartActionsScreen(onBack: () -> Unit) {
             item {
                 Text("REMIND ME", color = Color(0xFFD8B15A), fontWeight = FontWeight.Bold)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("1 hour before", color = Color.White)
-                    Switch(checked = oneHour, onCheckedChange = { oneHour = it })
+                    Text("1 hour before", color = Color.White); Switch(checked = oneHour, onCheckedChange = { oneHour = it })
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("10 minutes before", color = Color.White)
-                    Switch(checked = tenMinutes, onCheckedChange = { tenMinutes = it })
+                    Text("10 minutes before", color = Color.White); Switch(checked = tenMinutes, onCheckedChange = { tenMinutes = it })
                 }
             }
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Column { Text("Enabled", color = Color.White, fontWeight = FontWeight.SemiBold); Text("Ready to schedule", color = Color(0xFF8F8F8F)) }
+                    Column { Text("Enabled", color = Color.White, fontWeight = FontWeight.SemiBold); Text(if (enabled) "Ready to schedule" else "Disabled", color = Color(0xFF8F8F8F)) }
                     Switch(checked = enabled, onCheckedChange = { enabled = it })
                 }
                 Spacer(Modifier.height(8.dp))
-                Button(onClick = {}, modifier = Modifier.fillMaxWidth()) { Text("Schedule Smart Action") }
+                Button(enabled = enabled && title.isNotBlank(), onClick = {
+                    val now = LocalDateTime.now()
+                    var trigger = LocalDateTime.of(now.toLocalDate(), selectedTime)
+                    if (!trigger.isAfter(now)) trigger = trigger.plusDays(1)
+                    val action = SmartAction(
+                        id = System.currentTimeMillis(), title = title.trim(), triggerAt = trigger,
+                        repeatRule = when (repeat) {
+                            "Daily" -> com.riyaz.rsssmarttime.data.RepeatRule.DAILY
+                            "Weekdays" -> com.riyaz.rsssmarttime.data.RepeatRule.WEEKDAYS
+                            "Custom" -> com.riyaz.rsssmarttime.data.RepeatRule.CUSTOM
+                            else -> com.riyaz.rsssmarttime.data.RepeatRule.ONCE
+                        },
+                        steps = listOf(SmartActionStep(System.currentTimeMillis() + 1, ActionType.NOTIFICATION, "SmartTime notification", payload = title.trim())),
+                        enabled = true, status = ExecutionStatus.SCHEDULED,
+                        notifyOneHourBefore = oneHour, notifyTenMinutesBefore = tenMinutes
+                    )
+                    scope.launch {
+                        val current = store.actions.first()
+                        store.save((current.filterNot { it.id == action.id } + action).sortedBy { it.triggerAt })
+                        scheduler.schedule(action)
+                        message = "Scheduled for ${String.format(Locale.getDefault(), "%02d:%02d", trigger.hour, trigger.minute)}"
+                    }
+                }, modifier = Modifier.fillMaxWidth()) { Text("Schedule Smart Action") }
+                message?.let { Text(it, color = Color(0xFFD8B15A), modifier = Modifier.padding(top = 8.dp)) }
             }
         }
     }
