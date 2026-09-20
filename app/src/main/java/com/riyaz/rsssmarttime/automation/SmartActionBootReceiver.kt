@@ -8,6 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import com.riyaz.rsssmarttime.data.SmartActionStore
+import com.riyaz.rsssmarttime.scheduler.SmartActionScheduler
 
 class SmartActionBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
