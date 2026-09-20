@@ -67,7 +67,9 @@ object SmartActionCloudMapper {
             notifyOneHourBefore = p["notifyOneHourBefore"] as? Boolean ?: true,
             notifyOneHourMinutes = (p["notifyOneHourMinutes"] as? Number)?.toInt()?.coerceIn(1, 1440) ?: 60,
             notifyTenMinutesBefore = p["notifyTenMinutesBefore"] as? Boolean ?: true,
-            notifyTenMinutes = (p["notifyTenMinutes"] as? Number)?.toInt()?.coerceIn(1, 1440) ?: 10
+            notifyTenMinutes = (p["notifyTenMinutes"] as? Number)?.toInt()?.coerceIn(1, 1440) ?: 10,
+            updatedAtMillis = document.updatedAtMillis,
+            deviceId = document.deviceId
         )
     }.getOrNull()
 }
