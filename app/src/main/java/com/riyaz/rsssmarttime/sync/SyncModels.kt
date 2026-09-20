@@ -28,5 +28,6 @@ object SyncCollections {
     const val WAKEUP_CHALLENGES = "wakeupChallenges"
     const val AUDIO_PRESETS = "audioPresets"
     const val AI_BRIEFINGS = "aiBriefings"
+    const val SLEEP_MEDITATION_SESSIONS = "sleepMeditationSessions"
     const val APP_SETTINGS = "appSettings"
 }
