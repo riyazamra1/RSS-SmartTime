@@ -37,12 +37,12 @@ class SmartActionStore(private val context: Context) {
 
     private fun decode(raw: String): List<SmartAction> = raw.lineSequence().mapNotNull { line ->
         runCatching {
-            val parts = line.split("~", limit = 12)
+            val parts = line.split("~", limit = 14)
             if (parts.size < 8) return@runCatching null
             val days = parts[4].takeIf { it.isNotBlank() }?.split(",")
                 ?.map { DayOfWeek.valueOf(it) }?.toSet() ?: emptySet()
-            val modern = parts.size >= 12
-            val stepsField = parts[if (modern) 11 else 7]
+            val modern = parts.size >= 14
+            val stepsField = parts[if (modern) 13 else 7]
             val steps = stepsField.takeIf { it.isNotBlank() }?.split(";")?.mapNotNull { encoded ->
                 val s = encoded.split("|", limit = 4)
                 if (s.size == 4) SmartActionStep(
@@ -62,7 +62,9 @@ class SmartActionStore(private val context: Context) {
                 notifyOneHourBefore = if (modern) parts[7].toBoolean() else true,
                 notifyOneHourMinutes = if (modern) parts[8].toInt().coerceIn(1, 1440) else 60,
                 notifyTenMinutesBefore = if (modern) parts[9].toBoolean() else true,
-                notifyTenMinutes = if (modern) parts[10].toInt().coerceIn(1, 1440) else 10
+                notifyTenMinutes = if (modern) parts[10].toInt().coerceIn(1, 1440) else 10,
+                updatedAtMillis = if (modern) parts[11].toLongOrNull() ?: System.currentTimeMillis() else System.currentTimeMillis(),
+                deviceId = if (modern) unescape(parts[12]) else ""
             )
         }.getOrNull()
     }.toList()
