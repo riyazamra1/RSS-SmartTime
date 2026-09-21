@@ -2,6 +2,9 @@ package com.riyaz.rsssmarttime
 
 import android.app.TimePickerDialog
 import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -23,6 +26,7 @@ import com.riyaz.rsssmarttime.data.SmartAction
 import com.riyaz.rsssmarttime.data.SmartActionStep
 import com.riyaz.rsssmarttime.data.SmartActionStore
 import com.riyaz.rsssmarttime.data.SmartActionHistoryStore
+import com.riyaz.rsssmarttime.scheduler.ScheduleResult
 import com.riyaz.rsssmarttime.scheduler.SmartActionScheduler
 import com.riyaz.rsssmarttime.sleep.BuiltInSleepPresets
 import com.riyaz.rsssmarttime.sleep.SleepAudioEngine
@@ -352,8 +356,19 @@ private fun SmartActionsScreen(onBack: () -> Unit) {
                         )
                         scope.launch {
                             store.save((savedActions.filterNot { it.id == action.id } + action).sortedBy { it.triggerAt })
-                            scheduler.schedule(action)
-                            message = "Scheduled " + action.steps.size + " step(s) for " + String.format(Locale.getDefault(), "%02d:%02d", trigger.hour, trigger.minute)
+                            scheduler.schedule(action).also { result ->
+                                message = when (result) {
+                                    ScheduleResult.SCHEDULED -> "Scheduled " + action.steps.size + " step(s) for " + String.format(Locale.getDefault(), "%02d:%02d", trigger.hour, trigger.minute)
+                                    ScheduleResult.EXACT_ALARM_PERMISSION_REQUIRED -> "Exact alarm permission is required. Open Settings to enable it."
+                                    ScheduleResult.TARGET_IN_PAST -> "Target time is in the past. Choose a future time."
+                                    ScheduleResult.DISABLED -> "Action is disabled."
+                                }
+                                if (result == ScheduleResult.EXACT_ALARM_PERMISSION_REQUIRED) {
+                                    runCatching {
+                                        context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + context.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                    }
+                                }
+                            }
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
