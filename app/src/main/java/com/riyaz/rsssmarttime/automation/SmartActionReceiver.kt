@@ -6,6 +6,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import java.time.DayOfWeek
+import java.time.LocalDateTime
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -14,6 +16,8 @@ import com.riyaz.rsssmarttime.data.ExecutionStatus
 import com.riyaz.rsssmarttime.data.SmartActionExecutionRecord
 import com.riyaz.rsssmarttime.data.SmartActionHistoryStore
 import com.riyaz.rsssmarttime.data.SmartActionStore
+import com.riyaz.rsssmarttime.data.RepeatRule
+import com.riyaz.rsssmarttime.scheduler.SmartActionScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -58,13 +62,47 @@ class SmartActionReceiver : BroadcastReceiver() {
                 }
 
                 val status = if (allSucceeded) ExecutionStatus.COMPLETED else ExecutionStatus.FAILED
-                store.save(store.actions.first().map {
-                    if (it.id == actionId) it.copy(status = status, updatedAtMillis = System.currentTimeMillis()) else it
-                })
+                val currentActions = store.actions.first()
+                val current = currentActions.firstOrNull { it.id == actionId }
+                if (current != null && allSucceeded && current.repeatRule != RepeatRule.ONCE) {
+                    val next = nextOccurrence(current.triggerAt, current.repeatRule, current.customDays)
+                    if (next != null) {
+                        val nextAction = current.copy(
+                            triggerAt = next,
+                            status = ExecutionStatus.SCHEDULED,
+                            updatedAtMillis = System.currentTimeMillis()
+                        )
+                        store.save(currentActions.map { if (it.id == actionId) nextAction else it })
+                        SmartActionScheduler(appContext).schedule(nextAction)
+                    } else {
+                        store.save(currentActions.map { if (it.id == actionId) it.copy(status = status, updatedAtMillis = System.currentTimeMillis()) else it })
+                    }
+                } else {
+                    store.save(currentActions.map {
+                        if (it.id == actionId) it.copy(status = status, updatedAtMillis = System.currentTimeMillis()) else it
+                    })
+                }
             } finally {
                 pending.finish()
             }
         }
+    }
+
+    private fun nextOccurrence(trigger: LocalDateTime, rule: RepeatRule, customDays: Set<DayOfWeek>): LocalDateTime? {
+        var candidate = trigger.plusDays(1)
+        repeat(8) {
+            val matches = when (rule) {
+                RepeatRule.DAILY -> true
+                RepeatRule.WEEKDAYS -> candidate.dayOfWeek.value in 1..5
+                RepeatRule.WEEKENDS -> candidate.dayOfWeek.value >= 6
+                RepeatRule.WEEKLY -> candidate.dayOfWeek == trigger.dayOfWeek
+                RepeatRule.CUSTOM -> candidate.dayOfWeek in customDays
+                RepeatRule.ONCE -> false
+            }
+            if (matches) return candidate
+            candidate = candidate.plusDays(1)
+        }
+        return null
     }
 
     private fun showNotification(context: Context, title: String, message: String): Boolean {
