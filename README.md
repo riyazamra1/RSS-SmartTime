@@ -7,19 +7,32 @@ RSS SmartTime is a native Android AI time assistant by **Razeen Secure Solution*
 - **Package ID:** `com.riyaz.rsssmarttime`
 - **Platform:** Android
 - **Technology:** Kotlin, Jetpack Compose
-- **Repository visibility:** Private
+- **Repository visibility:** Public
+- **Source policy:** Public source code; private data, credentials and sensitive payloads must remain protected and encrypted where required.
 
 ## Project source of truth
 
 - [Complete Product Requirements](docs/PRODUCT_REQUIREMENTS.md)
-- [Security, Privacy and Encryption Requirements](docs/SECURITY_AND_ENCRYPTION_REQUIREMENTS.md)
+- [Security, Privacy & Encryption Requirements](docs/SECURITY_AND_ENCRYPTION_REQUIREMENTS.md)
 - [Google AI Studio Master Handoff](docs/AI_STUDIO_MASTER_PROMPT.md)
 - [Firebase Account and Cloud Sync Setup](FIREBASE_SETUP.md)
 
+## Public repository and encryption policy
+
+This repository is intentionally public. Public source code and documentation are readable by anyone; encrypting the Git repository as a whole is not compatible with making its source publicly readable.
+
+The project must instead protect confidential material:
+- Never commit API keys, passwords, OAuth secrets, Firebase service-account credentials, `google-services.json` when it contains project-specific sensitive configuration, signing keystores, private keys, customer data or user records.
+- Encrypt sensitive app data locally and sensitive cloud-synced payloads client-side.
+- Encrypt backups and confidential exported configuration before storage or transfer.
+- Keep decryption keys outside the public repository, protected by Android Keystore or an approved secure key-management flow.
+- Do not commit encrypted secret blobs unless there is a documented need, owner approval, and a secure external key-distribution design.
+- Public code must not include hidden backdoors, embedded master keys or secret recovery shortcuts.
+
 ## Development rules
 
-Inspect the current implementation before editing. Preserve working features. Never claim functionality, encryption, production connectivity, CI success or release readiness without implementation and test evidence. Keep credentials and signing material out of Git. Respect Android permissions and platform restrictions.
+Inspect the current implementation before editing. Preserve working features. Never claim functionality, encryption, production connectivity, CI success or release readiness without implementation and test evidence. Respect Android permissions and platform restrictions.
 
 ## Current status
 
-Requirements are documented comprehensively. This does not mean every feature is implemented. See the implementation notes and known gaps in the product requirements document.
+Requirements are documented comprehensively. This does not mean every feature is implemented. Application-level encryption and encrypted cloud sync remain implementation and verification tasks. See the implementation notes and known gaps in the product requirements and security documents.
