@@ -29,7 +29,7 @@ Use this document as the project implementation brief when working on RSS SmartT
 ## Required RSS Kit app shell
 Implement and test all requirements in `docs/RSS_KIT_APP_STANDARD.md`:
 - Correctly branded native splash screen with app-specific SmartTime logo.
-- Separate Login and Create Account screens; email verification, configured Google sign-in, Forgot Password and real provider-backed status handling.
+- Separate Login and Create Account screens; mandatory real six-digit email OTP for registration and every new login (including Google sign-in), configured Google sign-in, Forgot Password and real provider-backed status handling.
 - Mandatory Terms and Privacy acceptance during registration.
 - Welcome screen and full-screen animated feature-introduction flow.
 - Feature-flow automatic advance every **5 seconds** by default, visible progress, manual Next/Previous/Skip/Get Started, swipe navigation, timer pause/resume and persisted completion.
@@ -38,6 +38,25 @@ Implement and test all requirements in `docs/RSS_KIT_APP_STANDARD.md`:
 - Light, Dark and System themes, accessibility, responsive layouts and reduced-motion support.
 - RSS SmartTime app logo on app surfaces; official RSS company logo unchanged and only in designated company-branding areas.
 - Keep RSS Core/RAY integration compatible, but do not claim connectivity or add infrastructure without approval.
+
+### Mandatory real email OTP — registration AND every login
+
+**Owner clarification (mandatory):** RSS SmartTime must implement real, server-verified email one-time passcode (OTP) for both account registration and login. This is not optional and must not be replaced by a verification link, a local-only code, a fake loading screen or a success message.
+
+- **Registration:** after the user submits valid registration details and accepts the current Terms and Privacy Policy, create a pending/unverified registration and send a six-digit OTP to the submitted email address. Activate/verify the account only after the correct, unexpired code is validated by the trusted server.
+- **Login:** after valid primary credentials are accepted (email/password, or Google sign-in if enabled), require a fresh email OTP challenge for every new sign-in. Do not complete the login or establish the app's authenticated session until the server confirms the OTP. A still-valid existing session does not need to re-prompt on every app launch; signing out, session expiry or a new sign-in requires a new OTP.
+- OTP delivery must use the already approved RSS Kit email-delivery integration (Resend if that is the configured RSS Kit provider). Do not use Gmail SMTP or introduce another provider. Inspect the existing integration and sender configuration before implementation; never invent credentials or sender addresses.
+- OTP generation, storage, validation and consumption must happen on a trusted backend, never solely in Android client code. Store only a secure hash of each OTP server-side; compare safely and consume it atomically after one successful validation.
+- OTP must be cryptographically unpredictable, single-use, short-lived (default expiry: 5 minutes), and bound to the exact user, email address, purpose (registration or login), and challenge/session. A registration code must not authorize login, and a login code must not verify a new email address.
+- Provide Resend Code with a cooldown, expiry countdown, masked destination email, edit-email/back navigation where safe, and clear invalid/expired/used-code/network/rate-limit states.
+- Enforce server-side limits for sends and guesses by account, email, IP/device signals and time window; add abuse controls and generic responses that do not reveal whether an account exists. Never log OTP values or include them in analytics/crash reports.
+- Do not store OTPs in SharedPreferences, DataStore, Room, source code, build config or client logs. Do not send OTPs through push notifications or expose them in deep links.
+- If the trusted OTP backend or email provider is unavailable, fail closed: show a retryable error and do not mark the account verified or the login successful.
+- Google sign-in is an identity/primary-authentication option, not a bypass for the mandatory email OTP challenge.
+- Forgot Password must use the approved secure account-recovery flow. Do not reuse a registration/login OTP for password reset unless the backend explicitly issues a separate purpose-bound reset challenge.
+- Automated tests must cover valid, invalid, expired, replayed, cross-purpose, wrong-user, rate-limited and delivery-failure cases. Verify actual email delivery and end-to-end account/session behavior before claiming completion.
+
+**Backend dependency:** Real email OTP requires a trusted server endpoint/service and secure email delivery. Before implementation, inspect existing RSS Kit / RSS Core / RAY services and reuse an approved existing endpoint if available. Do not create a new server, domain, cloud resource or paid service without the owner's explicit approval. Firebase email-verification links alone do not satisfy this six-digit OTP requirement.
 
 ## Required feature scope
 Deliver the complete feature set in `docs/PRODUCT_REQUIREMENTS.md`: AI Clock; Smart Actions; clock faces/customization; world clock; animated widgets; alarms; timers; stopwatch; SMS and WhatsApp scheduling; device controls; audio synthesizer; sleep/meditation; AI voice briefings; sleep-cycle calculator; morning wake-up challenges; bedside/premium features; and account/cloud sync as defined by the RSS Kit standard.
