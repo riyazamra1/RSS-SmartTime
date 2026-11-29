@@ -9,6 +9,7 @@ Use this document as the project implementation brief when working on RSS SmartT
 - Tagline: **Time. Triggers. Intelligence.**
 - Platform: Native Android, Kotlin, Jetpack Compose
 - Product pillars: **AI Clock + Smart Actions/Automation + Animated Widgets**
+- GitHub repository: **Public by owner decision**.
 
 ## Mandatory working rules
 1. Inspect the existing repository, current branch, files, dependencies, tests and CI before changing anything. Preserve working functionality; do not rebuild from scratch.
@@ -17,12 +18,13 @@ Use this document as the project implementation brief when working on RSS SmartT
 4. Implement only what can be verified. Never use mock success, fake send status, placeholder execution or simulated encryption.
 5. Before modifying a file, read its current contents. Keep changes small, coherent and reviewable.
 6. Do not introduce new accounts, domains, cloud resources, paid services, APIs, repositories or third-party dependencies without owner approval and a clear explanation.
-7. Keep the GitHub repository private unless the owner explicitly approves a visibility change.
-8. Never commit credentials, `google-services.json`, service-account keys, OAuth secrets, API keys, signing keystores or passwords.
-9. Do not claim a build passed unless the actual CI/local build result is available. Do not claim a feature is complete until tested on a real Android device where relevant.
-10. Preserve offline-first local functionality. Account login and cloud sync are optional.
-11. Respect Android platform permissions, exact-alarm restrictions, notification policy, Play policy and user confirmation requirements. Never use hidden APIs or bypass security restrictions.
-12. When a capability is unavailable, show a clear unsupported/permission-required/user-action-required result.
+7. Keep the repository **public** as currently requested. Do not change its visibility without explicit owner approval.
+8. Public source code is readable; do not claim the whole Git repository is encrypted. Protect sensitive data and confidential artifacts using application-level encryption and secure key custody.
+9. Never commit credentials, `google-services.json` if treated as private configuration, service-account keys, OAuth secrets, API keys, signing keystores, passwords, real user data or private backups.
+10. Do not claim a build passed unless the actual CI/local build result is available. Do not claim a feature is complete until tested on a real Android device where relevant.
+11. Preserve offline-first local functionality. Account login and cloud sync are optional.
+12. Respect Android platform permissions, exact-alarm restrictions, notification policy, Play policy and user confirmation requirements. Never use hidden APIs or bypass security restrictions.
+13. When a capability is unavailable, show a clear unsupported/permission-required/user-action-required result.
 
 ## Required feature scope
 Deliver the complete feature set in `docs/PRODUCT_REQUIREMENTS.md`: AI Clock; Smart Actions; clock faces/customization; world clock; animated widgets; alarms; timers; stopwatch; SMS and WhatsApp scheduling; device controls; audio synthesizer; sleep/meditation; AI voice briefings; sleep-cycle calculator; morning wake-up challenges; bedside/premium features; optional account/cloud sync.
@@ -37,7 +39,11 @@ Deliver the complete feature set in `docs/PRODUCT_REQUIREMENTS.md`: AI Clock; Sm
 - Encrypt backups before export/upload; validate integrity on restore.
 - Do not claim end-to-end encryption until key lifecycle and every data path are verified.
 - Redact sensitive information from logs, notifications and analytics.
-- Keep repository private. No secrets or private data in Git.
+- Keep the public repository free of secrets and private user data.
+- Keep encryption keys outside Git. Do not commit actual encrypted user backups/ciphertext dumps.
+
+## Public repository and encryption clarification
+Public source code is not encrypted and remains readable by anyone. Do not attempt to encrypt the source repository while also claiming its source is publicly readable. The requirement is: public source + protected/encrypted sensitive app data, cloud payloads, backups and confidential artifacts. Any encrypted artifact placed in a public repository is downloadable ciphertext; its keys must remain outside Git, and it must not contain real user data unless explicitly approved.
 
 ## Architecture expectations
 - Kotlin, Jetpack Compose, MVVM and modular feature separation.
