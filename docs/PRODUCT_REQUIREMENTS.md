@@ -12,8 +12,10 @@ This document is the product source of truth for implementation, testing, and AI
 ## 1. Product principles
 
 - Deliver a reliable, battery-conscious, modern Android time assistant.
-- Core clock, alarms, timers, stopwatch and local automations must work without account registration or network access wherever technically possible.
-- Account sign-in and cloud sync are optional enhancements, not gates to local features.
+- The RSS Kit first-run account flow is mandatory: registration/login and the required real email OTP gates entry to the app; no guest bypass unless the owner explicitly approves it.
+- After successful authentication, core clock, alarms, timers, stopwatch and local automations must remain usable offline wherever technically possible. Network loss must not disable locally available features.
+- Authentication, local feature availability and cloud synchronization are separate states. A signed-in session does not imply successful cloud sync.
+- Mandatory registration/login, Terms acceptance and real OTP requirements are defined by `docs/RSS_KIT_APP_STANDARD.md` and its OTP section; that document takes precedence over any older conflicting text here.
 - Use clear permission/capability checks; never simulate success for an unsupported action.
 - Persist user data, restore supported schedules after reboot/time changes, and provide useful execution history.
 - Avoid unnecessary background services, persistent notifications, excessive animations and battery drain.
@@ -230,19 +232,23 @@ A major product pillar, not a decorative afterthought:
 - Bedside mode, optional always-on clock with battery-conscious behavior.
 - Home-screen widgets and supported lock-screen/alarm surfaces.
 - Clock Face Studio, sleep timer, quick actions, backup/restore, smart search and theme engine.
-- No login required for core local functions.
-- Optional account sign-in for cloud backup and multi-device sync.
+- RSS Kit account registration/login is mandatory for first-run access; do not implement guest bypass without explicit owner approval.
+- After authentication, core local functions should continue working offline wherever technically possible.
+- Cloud backup and multi-device sync remain separate capabilities and must be reported only when actually configured and verified.
 
 ## 20. Account and multi-device cloud sync
 
-- Optional email/password and Google sign-in through Firebase Authentication/Credential Manager.
+- Email/password and Google sign-in may be used as configured primary authentication methods through the approved provider.
+- Every new sign-in must complete the mandatory server-verified six-digit email OTP challenge; Google sign-in does not bypass OTP.
+- Registration must remain pending until the trusted backend validates its registration-purpose OTP.
+- Follow `docs/RSS_KIT_APP_STANDARD.md` for the authoritative OTP, session and recovery requirements.
 - User-scoped Firestore documents; strict ownership rules.
 - Sync alarms, Smart Actions, timers, world clocks, stopwatch history, clock settings, sleep schedules, wake-up challenges, audio presets, AI briefings and app settings as implemented.
 - Device-local AlarmManager schedules are recreated on each device after sync; Firestore is not an alarm execution engine.
 - Conflict resolution must be deterministic and documented; deletion tombstones must prevent deleted records from resurrecting.
 - Show signed-in/signed-out, sync progress, last sync and actionable errors.
 - Sign-out must not erase local data unless user explicitly chooses.
-- Core app remains useful offline and without account.
+- After the mandatory account/onboarding gates are completed, core app features remain useful offline wherever technically possible.
 - Production-connected status requires actual Firebase configuration, provider setup, Firestore rules deployment and end-to-end tests.
 
 ## 21. Technical architecture
