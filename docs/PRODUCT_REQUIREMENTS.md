@@ -297,3 +297,23 @@ As of the requirements refresh:
 - Encrypted artifacts, if ever approved for repository storage, remain downloadable ciphertext; their decryption keys must remain outside Git. Do not add them by default.
 - Secret scanning and public-history review are required before releases and after any sensitive repository change.
 - Current status: repository visibility has been verified as public. Application-level encryption, encrypted cloud sync, secure multi-device key provisioning and encrypted backup/restore are still implementation and test requirements, not completed features.
+
+
+## 25. Mandatory RSS Kit email OTP for registration and every login — owner-approved override
+
+This section overrides any earlier statement that account registration/login is optional or that a generic email-verification link is sufficient.
+
+- **Registration:** after valid registration details and mandatory Terms/Privacy acceptance, send a real six-digit OTP to the submitted email. The account remains pending/unverified until the trusted backend validates the correct, unexpired OTP.
+- **Login:** after primary authentication (email/password or configured Google sign-in), require a fresh email OTP for every new sign-in. Do not create the authenticated app session until server-side OTP validation succeeds. A valid existing session need not be challenged on every app launch; sign-out, expiry or a new sign-in requires a fresh OTP.
+- Use the existing approved RSS Kit email delivery integration (Resend if configured there); no Gmail SMTP and no new mail provider. Inspect the real existing provider/backend configuration before implementation.
+- OTPs must be generated, securely hashed, stored, validated and atomically consumed on a trusted backend. Never implement authoritative OTP validation only in Android.
+- Six-digit code; cryptographically unpredictable; default five-minute expiry; one-time use; bound to user/email, purpose (registration/login) and challenge/session. Codes cannot be reused across purposes or accounts.
+- Include resend cooldown, expiry feedback, masked email, input validation and clear invalid/expired/used/network/rate-limit/delivery-failure states.
+- Enforce backend rate limits and abuse prevention. Use generic responses to avoid account enumeration. Never log OTP values.
+- Never store OTPs in app preferences, local databases, source code, build config or analytics.
+- Fail closed if backend or email delivery is unavailable; never mark registration/login successful.
+- Google sign-in does not bypass email OTP. Forgot Password must use a separate purpose-bound secure recovery challenge.
+- Test valid/invalid/expired/replayed/wrong-user/cross-purpose/rate-limited and delivery-failure cases, plus real end-to-end email and session behavior.
+- Firebase email verification links alone do not satisfy this requirement.
+
+**Infrastructure constraint:** inspect existing RSS Kit, RSS Core and RAY services for an approved OTP endpoint first. Reuse it if available. Creating a new server, domain, cloud resource or paid service requires explicit owner approval. Until a trusted backend and real mail delivery are configured and tested, report OTP as not implemented and fail closed.
