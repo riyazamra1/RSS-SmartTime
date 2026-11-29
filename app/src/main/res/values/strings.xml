@@ -1,4 +1,5 @@
 <resources>
+    <string name="app_name">RSS SmartTime</string>
     <!-- Replace with the Firebase OAuth web client ID from google-services.json / Firebase Console. -->
     <string name="google_web_client_id" translatable="false"></string>
 </resources>

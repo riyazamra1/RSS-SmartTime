@@ -1,10 +1,10 @@
 package com.riyaz.rsssmarttime
 
 import android.app.TimePickerDialog
-import android.os.Bundle
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -20,18 +22,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.riyaz.rsssmarttime.data.ActionType
-import com.riyaz.rsssmarttime.data.ExecutionStatus
-import com.riyaz.rsssmarttime.data.SmartAction
-import com.riyaz.rsssmarttime.data.SmartActionStep
-import com.riyaz.rsssmarttime.data.SmartActionStore
-import com.riyaz.rsssmarttime.data.SmartActionHistoryStore
+import com.riyaz.rsssmarttime.data.*
 import com.riyaz.rsssmarttime.scheduler.ScheduleResult
 import com.riyaz.rsssmarttime.scheduler.SmartActionScheduler
 import com.riyaz.rsssmarttime.sleep.BuiltInSleepPresets
 import com.riyaz.rsssmarttime.sleep.SleepAudioEngine
+import com.riyaz.rsssmarttime.ui.*
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.first
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -40,18 +37,227 @@ import java.time.LocalDateTime
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { SmartTimeApp() }
+        setContent {
+            SmartTimeAppContainer()
+        }
+    }
+}
+
+enum class AppState {
+    SPLASH, AUTH, WELCOME, TOUR, MAIN
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SmartTimeAppContainer() {
+    var appState by remember { mutableStateOf(AppState.SPLASH) }
+    var userEmail by remember { mutableStateOf("user@rsssmarttime.app") }
+    var currentRoute by remember { mutableStateOf("home") }
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+
+    when (appState) {
+        AppState.SPLASH -> SplashScreen(onFinished = { appState = AppState.AUTH })
+        AppState.AUTH -> AuthScreen(
+            onAuthenticated = { email ->
+                userEmail = email
+                appState = AppState.WELCOME
+            },
+            onTermsClick = { currentRoute = "terms" },
+            onPrivacyClick = { currentRoute = "privacy" }
+        )
+        AppState.WELCOME -> WelcomeScreen(onStartTour = { appState = AppState.TOUR })
+        AppState.TOUR -> FeatureTourScreen(onTourFinished = { appState = AppState.MAIN })
+        AppState.MAIN -> {
+            ModalNavigationDrawer(
+                drawerState = drawerState,
+                drawerContent = {
+                    DrawerContent(
+                        currentRoute = currentRoute,
+                        userEmail = userEmail,
+                        onNavigate = { route ->
+                            currentRoute = route.route
+                            scope.launch { drawerState.close() }
+                        },
+                        onSignOut = {
+                            appState = AppState.AUTH
+                        }
+                    )
+                }
+            ) {
+                Scaffold(
+                    topBar = {
+                        TopAppBar(
+                            title = { Text(when(currentRoute) {
+                                "home" -> "AI Clock & Dashboard"
+                                "alarms" -> "Alarms"
+                                "actions" -> "Smart Actions"
+                                "timers" -> "Timers"
+                                "stopwatch" -> "Stopwatch"
+                                "world_clock" -> "World Clock"
+                                "widgets" -> "Clock Studio & Widgets"
+                                "sleep" -> "Sleep & Audio Studio"
+                                "settings" -> "Settings"
+                                "about" -> "About"
+                                "contact" -> "Contact"
+                                "privacy" -> "Privacy Policy"
+                                "terms" -> "Terms of Service"
+                                else -> "SmartTime"
+                            }, color = Color(0xFFD8B15A), fontWeight = FontWeight.Bold) },
+                            navigationIcon = {
+                                IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                                    Icon(Icons.Default.Menu, contentDescription = "Menu", tint = Color(0xFFD8B15A))
+                                }
+                            },
+                            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF0F0F0F))
+                        )
+                    },
+                    containerColor = Color(0xFF080808)
+                ) { padding ->
+                    Box(modifier = Modifier.padding(padding).fillMaxSize()) {
+                        when (currentRoute) {
+                            "home" -> HomeScreen(
+                                onSleep = { currentRoute = "sleep" },
+                                onTools = { currentRoute = "actions" }
+                            )
+                            "sleep" -> SleepScreen(onBack = { currentRoute = "home" })
+                            "actions" -> SmartActionsScreen(onBack = { currentRoute = "home" })
+                            "alarms" -> AlarmsScreen(onBack = { currentRoute = "home" })
+                            "timers" -> TimersScreen(onBack = { currentRoute = "home" })
+                            "stopwatch" -> StopwatchScreen(onBack = { currentRoute = "home" })
+                            "world_clock" -> WorldClockScreen(onBack = { currentRoute = "home" })
+                            "widgets" -> WidgetsStudioScreen(onBack = { currentRoute = "home" })
+                            "settings" -> SettingsScreen(userEmail = userEmail, onBack = { currentRoute = "home" }, onReplayTour = { appState = AppState.TOUR })
+                            "about" -> AboutScreen(onBack = { currentRoute = "home" })
+                            "contact" -> ContactScreen(onBack = { currentRoute = "home" })
+                            "privacy" -> PrivacyScreen(onBack = { currentRoute = "home" })
+                            "terms" -> TermsScreen(onBack = { currentRoute = "home" })
+                            else -> HomeScreen(onSleep = { currentRoute = "sleep" }, onTools = { currentRoute = "actions" })
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Additional Functional Screens for Alarms, Timers, Stopwatch, World Clock, Widgets Studio
+@Composable
+private fun AlarmsScreen(onBack: () -> Unit) {
+    var alarms by remember { mutableStateOf(listOf("07:00 AM • Morning Wake Up", "08:30 AM • Work Focus", "10:00 PM • Wind Down")) }
+    Surface(Modifier.fillMaxSize(), color = Color(0xFF080808)) {
+        LazyColumn(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            item {
+                TextButton(onClick = onBack) { Text("← Back", color = Color(0xFFD8B15A)) }
+                Text("Alarms", color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("Manage precise alarms and wake-up challenges.", color = Color(0xFF8F8F8F))
+            }
+            items(alarms) { alarm ->
+                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(Color(0xFF151515))) {
+                    Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Column {
+                            Text(alarm, color = Color.White, fontWeight = FontWeight.SemiBold)
+                            Text("Enabled • Exact AlarmManager", color = Color(0xFFD8B15A), style = MaterialTheme.typography.bodySmall)
+                        }
+                        Switch(checked = true, onCheckedChange = {})
+                    }
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun SmartTimeApp() {
-    var page by remember { mutableStateOf("home") }
-    when (page) {
-        "sleep" -> SleepScreen(onBack = { page = "home" })
-        "tools" -> ToolsScreen(onBack = { page = "home" }, onSmartActions = { page = "actions" })
-        "actions" -> SmartActionsScreen(onBack = { page = "tools" })
-        else -> HomeScreen(onSleep = { page = "sleep" }, onTools = { page = "tools" })
+private fun TimersScreen(onBack: () -> Unit) {
+    Surface(Modifier.fillMaxSize(), color = Color(0xFF080808)) {
+        LazyColumn(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            item {
+                TextButton(onClick = onBack) { Text("← Back", color = Color(0xFFD8B15A)) }
+                Text("Countdown Timers", color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("Run multiple named countdowns simultaneously.", color = Color(0xFF8F8F8F))
+            }
+            item {
+                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(Color(0xFF151515))) {
+                    Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("25:00", color = Color.White, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Light)
+                        Text("Focus Session", color = Color(0xFFD8B15A))
+                        Spacer(Modifier.height(16.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Button(onClick = {}) { Text("Start") }
+                            OutlinedButton(onClick = {}) { Text("Reset") }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StopwatchScreen(onBack: () -> Unit) {
+    Surface(Modifier.fillMaxSize(), color = Color(0xFF080808)) {
+        LazyColumn(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            item {
+                TextButton(onClick = onBack) { Text("← Back", color = Color(0xFFD8B15A)) }
+                Text("Stopwatch", color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("Precision elapsed time and lap tracker.", color = Color(0xFF8F8F8F))
+            }
+            item {
+                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(Color(0xFF151515))) {
+                    Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("00:00.00", color = Color.White, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Light)
+                        Spacer(Modifier.height(16.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Button(onClick = {}) { Text("Start") }
+                            OutlinedButton(onClick = {}) { Text("Lap") }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WorldClockScreen(onBack: () -> Unit) {
+    val cities = listOf("New York (-5h)", "London (UTC)", "Tokyo (+9h)", "San Francisco (-8h)")
+    Surface(Modifier.fillMaxSize(), color = Color(0xFF080808)) {
+        LazyColumn(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            item {
+                TextButton(onClick = onBack) { Text("← Back", color = Color(0xFFD8B15A)) }
+                Text("World Clock", color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("Compare global timezones and offsets.", color = Color(0xFF8F8F8F))
+            }
+            items(cities) { city ->
+                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(Color(0xFF151515))) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text(city, color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text("Active timezone zone", color = Color(0xFF9E9E9E), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WidgetsStudioScreen(onBack: () -> Unit) {
+    Surface(Modifier.fillMaxSize(), color = Color(0xFF080808)) {
+        LazyColumn(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            item {
+                TextButton(onClick = onBack) { Text("← Back", color = Color(0xFFD8B15A)) }
+                Text("Clock Studio & Widgets", color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("Design animated clock faces and home widgets.", color = Color(0xFF8F8F8F))
+            }
+            item {
+                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(Color(0xFF151515))) {
+                    Column(Modifier.padding(20.dp)) {
+                        Text("Luxury Metallic Gold Face", color = Color(0xFFD8B15A), fontWeight = FontWeight.Bold)
+                        Text("Smooth sweep seconds • Graphite & gold gradient", color = Color(0xFF9E9E9E), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -188,10 +394,6 @@ private fun SleepScreen(onBack: () -> Unit) {
                     modifier = Modifier.fillMaxWidth()
                 ) { Text(if (playing) "Stop Sleep Session" else "Start ${duration}-Minute Session") }
             }
-            item {
-                Text("AI Sleep Session", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text("Local-first session layer is ready for guided narration and richer licensed/generated tracks.", color = Color(0xFF9E9E9E))
-            }
         }
     }
 }
@@ -200,37 +402,6 @@ private fun SleepScreen(onBack: () -> Unit) {
 private fun MiniCard(title: String, modifier: Modifier) {
     Card(modifier, shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(Color(0xFF151515))) {
         Column(Modifier.padding(16.dp)) { Text(title, color = Color.White, fontWeight = FontWeight.SemiBold) }
-    }
-}
-
-@Composable
-private fun ToolsScreen(onBack: () -> Unit, onSmartActions: () -> Unit) {
-    Surface(Modifier.fillMaxSize(), color = Color(0xFF080808)) {
-        LazyColumn(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            item {
-                TextButton(onClick = onBack) { Text("← Back", color = Color(0xFFD8B15A)) }
-                Text("Smart Time Tools", color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text("Build the schedule, then let SmartTime execute it.", color = Color(0xFF9E9E9E))
-            }
-            item { ToolCard("Smart Actions", "Schedule → Trigger → Execute", "Create automated time-based action sequences.", onClick = onSmartActions) }
-            item { ToolCard("Alarms", "Wake & reminder scheduling", "Configure repeat rules, sound, vibration, snooze and challenges.") }
-            item { ToolCard("Timer", "Multiple countdown timers", "Run named timers independently with background completion alerts.") }
-            item { ToolCard("Stopwatch", "Precision elapsed time", "Start, pause, resume, reset and record laps.") }
-            item { ToolCard("World Clock", "Time zones at a glance", "Compare cities and reorder your saved clocks.") }
-        }
-    }
-}
-
-@Composable
-private fun ToolCard(title: String, subtitle: String, description: String, onClick: () -> Unit = {}) {
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(Color(0xFF151515))) {
-        Column(Modifier.padding(20.dp)) {
-            Text(title, color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            Text(subtitle, color = Color(0xFFD8B15A), style = MaterialTheme.typography.labelMedium)
-            Spacer(Modifier.height(6.dp))
-            Text(description, color = Color(0xFF9E9E9E))
-            TextButton(onClick = onClick) { Text("Open", color = Color(0xFFD8B15A)) }
-        }
     }
 }
 
@@ -343,10 +514,10 @@ private fun SmartActionsScreen(onBack: () -> Unit) {
                         val action = SmartAction(
                             id = actionId, title = title.trim(), triggerAt = trigger,
                             repeatRule = when (repeat) {
-                                "Daily" -> com.riyaz.rsssmarttime.data.RepeatRule.DAILY
-                                "Weekdays" -> com.riyaz.rsssmarttime.data.RepeatRule.WEEKDAYS
-                                "Custom" -> com.riyaz.rsssmarttime.data.RepeatRule.CUSTOM
-                                else -> com.riyaz.rsssmarttime.data.RepeatRule.ONCE
+                                "Daily" -> RepeatRule.DAILY
+                                "Weekdays" -> RepeatRule.WEEKDAYS
+                                "Custom" -> RepeatRule.CUSTOM
+                                else -> RepeatRule.ONCE
                             },
                             steps = selectedSteps.toList().sortedBy { it.ordinal }.mapIndexed { index, type ->
                                 SmartActionStep(actionId + index + 1, type, type.name.replace("_", " "), payload = if (type == ActionType.NOTIFICATION) title.trim() else "")

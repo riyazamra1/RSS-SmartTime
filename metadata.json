@@ -1,0 +1,6 @@
+{
+  "name": "RSS SmartTime",
+  "description": "Time. Triggers. Intelligence. AI Clock, Smart Actions, and Sleep Studio by Razeen Secure Solution",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
