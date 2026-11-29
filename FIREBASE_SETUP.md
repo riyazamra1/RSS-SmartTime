@@ -49,3 +49,28 @@ For Smart Actions, the current merge policy is last-write-wins using `updatedAtM
 ## Important
 
 The repository contains the client architecture and Firebase integration code, but cloud login/sync is not considered production-connected until the Firebase project, authentication providers, `google-services.json`, OAuth client ID and Firestore rules are configured.
+
+
+## Security and encryption requirements
+
+This setup guide does not mean cloud data is already encrypted end-to-end. Follow `docs/SECURITY_AND_ENCRYPTION_REQUIREMENTS.md` before enabling production sync.
+
+- Keep `google-services.json`, service-account credentials, OAuth secrets, signing files and API keys out of Git.
+- Firebase Authentication and Firestore Security Rules provide authentication/authorization; they do not encrypt sensitive Firestore fields on behalf of the app.
+- Sensitive fields must be encrypted client-side before upload. Do not upload raw encryption keys or store them in Firestore.
+- A secure multi-device key enrollment/recovery design is required before encrypted cloud sync can be enabled.
+- If encryption keys are unavailable, fail closed for encrypted data. Do not silently fall back to plaintext sync.
+- Use TLS for network transport and Android Keystore for device-protected key material.
+- Encrypted backup/restore, key rotation and account deletion behavior must be implemented and tested before claiming full encryption.
+- Do not describe the product as end-to-end encrypted until all clients, key provisioning, recovery and data paths have been independently verified.
+
+## Production readiness gate
+
+Before enabling production cloud sync, verify:
+1. Firebase Authentication providers and Android app identity are correctly configured.
+2. Firestore rules prevent cross-user reads/writes.
+3. Client-side encryption is applied to every sensitive synced payload.
+4. Multi-device enrollment and key recovery work without exposing raw keys.
+5. Deleted records do not reappear during conflict resolution.
+6. Sign-out, account deletion, offline behavior and restore are tested.
+7. No secrets or plaintext sensitive records appear in logs, analytics or repository history.
