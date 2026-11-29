@@ -13,9 +13,14 @@ RSS SmartTime is a native Android AI time assistant by **Razeen Secure Solution*
 ## Project source of truth
 
 - [Complete Product Requirements](docs/PRODUCT_REQUIREMENTS.md)
+- [RSS Kit App Standard — onboarding, authentication, drawer and shared pages](docs/RSS_KIT_APP_STANDARD.md)
 - [Security, Privacy & Encryption Requirements](docs/SECURITY_AND_ENCRYPTION_REQUIREMENTS.md)
 - [Google AI Studio Master Handoff](docs/AI_STUDIO_MASTER_PROMPT.md)
 - [Firebase Account and Cloud Sync Setup](FIREBASE_SETUP.md)
+
+## Required RSS Kit experience
+
+The app must follow the shared RSS Kit first-run experience: splash → login/registration → Welcome → animated feature tour (five-second automatic slide timer with manual controls) → main app. A slide-out navigation drawer is mandatory. Registration includes required Terms/Privacy acceptance and real account verification. See the complete standard document for behavior and acceptance criteria.
 
 ## Public repository and encryption policy
 
@@ -35,4 +40,4 @@ Inspect the current implementation before editing. Preserve working features. Ne
 
 ## Current status
 
-Requirements are documented comprehensively. This does not mean every feature is implemented. Application-level encryption and encrypted cloud sync remain implementation and verification tasks. See the implementation notes and known gaps in the product requirements and security documents.
+Requirements are documented comprehensively. This does not mean every feature is implemented. The RSS Kit app shell and onboarding requirements are documented; implementation and verification remain separate tasks. Application-level encryption and encrypted cloud sync also remain implementation and verification tasks.
