@@ -19,6 +19,7 @@ This document is the product source of truth for implementation, testing, and AI
 - Avoid unnecessary background services, persistent notifications, excessive animations and battery drain.
 - Do not add paid services, new domains, accounts, APIs, repositories, cloud resources or third-party infrastructure without explicit owner approval.
 - Use existing RSS infrastructure only after its availability and suitability are verified.
+- GitHub source repository is public by owner decision. Keep public source free of secrets, private user data and confidential configuration; encrypt sensitive application data and backups.
 
 ## 2. Brand, design and UX
 
@@ -281,3 +282,18 @@ As of the requirements refresh:
 - Sync implementation is partial; do not imply every reserved collection is synchronized.
 - Account/login UI and end-to-end cloud sync still require completion/verification.
 - Build status must be reported only from an actual CI run or local build evidence.
+
+
+## 24. Public repository and encrypted-data requirement
+
+- The GitHub repository is intentionally **public** by owner decision. Do not change visibility without explicit approval.
+- Public source code and public documentation are readable by anyone. Do not describe the entire source repository as encrypted.
+- The required security model is **public source + encrypted sensitive data**:
+  - Android local sensitive data encrypted using authenticated encryption and Android Keystore-protected keys.
+  - Sensitive cloud-synced fields encrypted client-side before upload.
+  - Backups and private exports encrypted before storage or transfer.
+  - Confidential configuration and credentials kept outside Git; no secrets in source, history, workflows or build logs.
+- Never commit real user data, plaintext backups, signing keys, API keys, OAuth secrets, service-account credentials or private keys.
+- Encrypted artifacts, if ever approved for repository storage, remain downloadable ciphertext; their decryption keys must remain outside Git. Do not add them by default.
+- Secret scanning and public-history review are required before releases and after any sensitive repository change.
+- Current status: repository visibility has been verified as public. Application-level encryption, encrypted cloud sync, secure multi-device key provisioning and encrypted backup/restore are still implementation and test requirements, not completed features.
