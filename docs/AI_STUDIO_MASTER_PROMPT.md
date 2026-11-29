@@ -95,6 +95,16 @@ Public source code is not encrypted and remains readable by anyone. Do not attem
 - Validate target time and recurrence days; custom recurrence must contain at least one weekday.
 - Keep local execution on each device; cloud sync only distributes configuration.
 
+## Handover authority and known CI repair
+
+- Start with the root `REQUIREMENTS.md`; it is the concise owner-approved handover index and links the full specifications.
+- Read all linked documents before implementation. The RSS Kit app standard overrides older conflicting optional-login/guest-access statements in the feature specification.
+- The mandatory account flow and server-verified six-digit OTP for registration and every new login are hard requirements. Do not implement guest bypass, verification-link-only flows or client-only OTP.
+- The product specification has been aligned so offline resilience applies after authentication; it no longer makes account registration optional.
+- The Android CI failure in workflow run #88 was diagnosed from the actual job log: `:app:compileDebugKotlin` failed because `compileDebugJavaWithJavac` targeted JVM 1.8 while Kotlin targeted JVM 17.
+- The Gradle Android module has now been configured with Java source/target compatibility 17 and Kotlin `jvmTarget = "17"`. This is a source-level repair, not yet proof of a successful build. Run the Android CI workflow on the updated commit and verify the APK artifact.
+- Do not assume the app shell, OTP backend, feature tour, drawer, cloud sync or encryption is implemented merely because the requirements are documented.
+
 ## Delivery process
 For every work unit:
 1. Inspect the current implementation, RSS Kit integration contracts, requirements, tests and CI.
